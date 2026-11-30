@@ -6,6 +6,8 @@ import { i18n } from '@/lib/locale';
 import { Timeline } from './_parts/Timeline';
 import { TaskComposer, TaskList } from './_parts/client';
 
+const HEAT = ['#e5484d', '#f59e0b', '#3b82f6'];
+
 export async function generateMetadata() { return { title: (await i18n()).t.nav.home }; }
 
 export default async function Overview() {
@@ -30,9 +32,36 @@ export default async function Overview() {
   const wonSum = (won ?? []).reduce((a, d) => a + (Number(d.amount) || 0), 0);
   const closing = openDeals.filter((d) => d.close_date && d.close_date <= in30).sort((a, b) => a.close_date.localeCompare(b.close_date));
   const due = mine.filter((t) => t.due_date && t.due_date <= now);
+  const stageById = new Map(stages.map((s) => [s.id, s]));
+  const top = [...openDeals].sort((a, b) => (Number(b.amount) || 0) * (prob.get(b.stage_id) ?? 0) - (Number(a.amount) || 0) * (prob.get(a.stage_id) ?? 0)).slice(0, 3);
 
   return <>
     <div className="page-head"><div><h1>{t.home.greeting(me.name?.split(' ')[0] ?? me.email.split('@')[0])}</h1><div className="muted sub">{f.date(new Date().toISOString())}</div></div></div>
+    <section className="card ins">
+      <div className="ins-head"><h2>{t.home.topDeals}</h2><span className="muted">{t.home.topDealsHint}</span></div>
+      {!top.length ? <p className="muted small" style={{ margin: 0 }}>{t.home.noTopDeals}</p> : (
+        <div className="opps">
+          {top.map((d, i) => {
+            const s = stageById.get(d.stage_id)!;
+            return (
+              <Link key={d.id} href={`/deals/${d.id}`} className="opp" style={{ ['--heat' as string]: HEAT[i] ?? HEAT[2] }}>
+                <span className="rank">#{i + 1}</span>
+                <span className="prob"><b>{s.probability}%</b><small>{s.name}</small></span>
+                <div>
+                  <div className="name">{d.name}</div>
+                  <div className="why">{d.companies?.name ?? '–'} · {f.money(d.amount, d.currency)}</div>
+                  <div className="foot">
+                    <span className="chip c-open">{s.name}</span>
+                    {d.close_date && <span className={d.close_date < now ? 'overdue' : 'muted'}>{f.date(d.close_date)}</span>}
+                    {d.owner_email && <span className="muted">{d.owner_email.split('@')[0]}</span>}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
     <div className="kpis">
       <div className="kpi"><div className="l">{t.home.openPipeline}</div><div className="v">{f.money(pipeline)}</div><div className="l">{t.home.deals(openDeals.length)}</div></div>
       <div className="kpi"><div className="l">{t.home.weighted}</div><div className="v">{f.money(weighted)}</div><div className="l">{t.home.weightedHint}</div></div>

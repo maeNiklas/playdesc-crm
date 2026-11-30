@@ -1,24 +1,30 @@
 import { requireMember } from '@/lib/auth';
 import { i18n } from '@/lib/locale';
+import { BrandLogo } from '@/app/components/BrandLogo';
 import { LanguageSwitch } from '@/app/components/I18n';
-import { Nav } from './_parts/Nav';
+import { SideToggle } from '@/app/components/SideToggle';
+import { Crumb, Nav } from './_parts/Nav';
 
 export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const [{ me }, { t }] = await Promise.all([requireMember(), i18n()]);
   return (
     <div className="app">
       <aside className="side">
-        <div className="brand"><span className="brand-mark">pd</span><span>{t.appName}</span></div>
+        <div className="ws"><span className="ws-brand"><BrandLogo height={30} /></span><SideToggle /></div>
         <Nav isAdmin={me.role === 'admin'} />
         <div className="side-foot">
-          <span className="muted" title={me.email} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{me.name ?? me.email}</span>
-          <LanguageSwitch className="small" />
-          <form action="/auth/signout" method="post"><button className="linkbtn" style={{ color: 'var(--muted)' }}>{t.nav.signOut}</button></form>
+          <div className="muted side-email" title={me.email}>{me.name ?? me.email}</div>
+          <LanguageSwitch className="side-lang" />
+          <form action="/auth/signout" method="post">
+            <button className="btn side-signout" style={{ width: '100%' }} title={t.nav.signOut}><span className="nav-text">{t.nav.signOut}</span><span className="side-mini" aria-hidden="true">⎋</span></button>
+          </form>
         </div>
       </aside>
       <div className="main">
         <header className="topbar">
-          <form action="/search" role="search">
+          <Crumb />
+          <form action="/search" role="search" className="pill topsearch">
+            <span className="faint" aria-hidden="true">⌕</span>
             <input type="search" name="q" placeholder={t.nav.searchPlaceholder} aria-label={t.search.title} />
           </form>
         </header>

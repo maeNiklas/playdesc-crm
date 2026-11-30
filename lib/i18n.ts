@@ -24,6 +24,7 @@ const en = {
   nav: {
     home: 'Dashboard', companies: 'Companies', contacts: 'Contacts', deals: 'Deals', tasks: 'Tasks',
     import: 'Import', settings: 'Settings', signOut: 'Sign out', searchPlaceholder: 'Search companies, contacts, deals…',
+    groupSales: 'Sales', groupDatabase: 'Database', groupTools: 'Tools', groupAdmin: 'Administration', toggle: 'Collapse / expand menu',
   },
   activityType: { note: 'Note', email: 'Email', call: 'Call', meeting: 'Meeting' } as Record<string, string>,
   companyStatus: { prospect: 'Prospect', customer: 'Customer', partner: 'Partner', churned: 'Churned', other: 'Other' } as Record<string, string>,
@@ -73,7 +74,8 @@ const en = {
     greeting: (name: string) => `Hi ${name}`, openPipeline: 'Open pipeline', deals: (n: number) => `${n} ${n === 1 ? 'deal' : 'deals'}`,
     weighted: 'Weighted pipeline', weightedHint: 'amount × probability', wonThisMonth: 'Won this month',
     myDue: 'My tasks due', myDueHint: 'overdue or due today', closingSoon: 'Deals closing in the next 30 days',
-    closingNone: 'No open deals with a close date in the next 30 days.', recent: 'Recent activity', myTasks: 'My tasks',
+    closingNone: 'No open deals with a close date in the next 30 days.',
+    topDeals: 'Top deals right now', topDealsHint: 'Ranked by amount × probability', noTopDeals: 'No open deals yet. Create one under Deals.', recent: 'Recent activity', myTasks: 'My tasks',
   },
   search: {
     title: 'Search', hits: (n: number, q: string) => `${n} results for "${q}"`, prompt: 'Type something in the search box above.',
@@ -152,6 +154,7 @@ const sv: Dict = {
   nav: {
     home: 'Översikt', companies: 'Bolag', contacts: 'Kontakter', deals: 'Affärer', tasks: 'Uppgifter',
     import: 'Importera', settings: 'Inställningar', signOut: 'Logga ut', searchPlaceholder: 'Sök bolag, kontakter, affärer…',
+    groupSales: 'Försäljning', groupDatabase: 'Databas', groupTools: 'Verktyg', groupAdmin: 'Administration', toggle: 'Fäll ihop / ut menyn',
   },
   activityType: { note: 'Anteckning', email: 'Mejl', call: 'Samtal', meeting: 'Möte' },
   companyStatus: { prospect: 'Prospekt', customer: 'Kund', partner: 'Partner', churned: 'Före detta kund', other: 'Övrigt' },
@@ -201,7 +204,8 @@ const sv: Dict = {
     greeting: (name) => `Hej ${name}`, openPipeline: 'Öppen pipeline', deals: (n) => `${n} ${n === 1 ? 'affär' : 'affärer'}`,
     weighted: 'Viktad pipeline', weightedHint: 'belopp × sannolikhet', wonThisMonth: 'Vunnet denna månad',
     myDue: 'Mina uppgifter att göra', myDueHint: 'förfallna eller idag', closingSoon: 'Affärer som ska avslutas inom 30 dagar',
-    closingNone: 'Inga öppna affärer med avslutsdatum de närmaste 30 dagarna.', recent: 'Senaste aktiviteter', myTasks: 'Mina uppgifter',
+    closingNone: 'Inga öppna affärer med avslutsdatum de närmaste 30 dagarna.',
+    topDeals: 'Viktigaste affärerna just nu', topDealsHint: 'Rangordnade efter belopp × sannolikhet', noTopDeals: 'Inga öppna affärer ännu. Skapa en under Affärer.', recent: 'Senaste aktiviteter', myTasks: 'Mina uppgifter',
   },
   search: {
     title: 'Sök', hits: (n, q) => `${n} träffar för "${q}"`, prompt: 'Skriv något i sökfältet ovan.',

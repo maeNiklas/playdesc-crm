@@ -2,31 +2,56 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IconBuilding, IconCheck, IconCog, IconColumns, IconHome, IconUpload, IconUser } from '@/app/components/icons';
 import { useI18n } from '@/app/components/I18n';
+import type { Dict } from '@/lib/i18n';
+
+type Item = { href: string; label: (t: Dict) => string; color: string; letter: string };
+type Group = { label: (t: Dict) => string; items: Item[]; admin?: boolean };
+
+/** Menyn, grupperad som i Signal-appen. Används även för rubriken i toppfältet. */
+export const GROUPS: Group[] = [
+  { label: (t) => t.nav.groupSales, items: [
+    { href: '/', label: (t) => t.nav.home, color: '#2563eb', letter: 'D' },
+    { href: '/deals', label: (t) => t.nav.deals, color: '#7c3aed', letter: 'P' },
+    { href: '/tasks', label: (t) => t.nav.tasks, color: '#22a06b', letter: '✓' },
+  ] },
+  { label: (t) => t.nav.groupDatabase, items: [
+    { href: '/companies', label: (t) => t.nav.companies, color: '#0f766e', letter: 'B' },
+    { href: '/contacts', label: (t) => t.nav.contacts, color: '#0369a1', letter: 'K' },
+  ] },
+  { label: (t) => t.nav.groupTools, items: [
+    { href: '/import', label: (t) => t.nav.import, color: '#c2410c', letter: 'I' },
+  ] },
+  { label: (t) => t.nav.groupAdmin, admin: true, items: [
+    { href: '/settings', label: (t) => t.nav.settings, color: '#111827', letter: '⚙' },
+  ] },
+];
+
+const isActive = (href: string, path: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 
 export function Nav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   const { t } = useI18n();
-  const items = [
-    { href: '/', label: t.nav.home, Icon: IconHome },
-    { href: '/companies', label: t.nav.companies, Icon: IconBuilding },
-    { href: '/contacts', label: t.nav.contacts, Icon: IconUser },
-    { href: '/deals', label: t.nav.deals, Icon: IconColumns },
-    { href: '/tasks', label: t.nav.tasks, Icon: IconCheck },
-    { href: '/import', label: t.nav.import, Icon: IconUpload },
-    ...(isAdmin ? [{ href: '/settings', label: t.nav.settings, Icon: IconCog }] : []),
-  ];
-  return (
-    <nav style={{ display: 'contents' }}>
-      {items.map(({ href, label, Icon }) => {
-        const active = href === '/' ? path === '/' : path.startsWith(href);
-        return (
-          <Link key={href} href={href} className="nav" aria-current={active ? 'page' : undefined} title={label}>
-            <Icon /><span>{label}</span>
+  return <>
+    {GROUPS.filter((g) => !g.admin || isAdmin).map((g) => (
+      <nav key={g.label(t)} className="navgroup" aria-label={g.label(t)}>
+        <div className="navlabel">{g.label(t)}</div>
+        {g.items.map((i) => (
+          <Link key={i.href} href={i.href} className="nav" aria-current={isActive(i.href, path) ? 'page' : undefined} title={i.label(t)}>
+            <span className="ico" style={{ background: i.color }}>{i.letter}</span><span className="nav-text">{i.label(t)}</span>
           </Link>
-        );
-      })}
-    </nav>
-  );
+        ))}
+      </nav>
+    ))}
+  </>;
+}
+
+/** Sidrubrik i toppfältet: ikon + namn på avsnittet man står i. */
+export function Crumb() {
+  const path = usePathname();
+  const { t } = useI18n();
+  const item = GROUPS.flatMap((g) => g.items).find((i) => isActive(i.href, path))
+    ?? (path.startsWith('/search') ? { color: '#475569', letter: '⌕', label: (d: Dict) => d.search.title } : null);
+  if (!item) return <span />;
+  return <div className="crumb"><span className="ico" style={{ background: item.color }}>{item.letter}</span>{item.label(t)}</div>;
 }

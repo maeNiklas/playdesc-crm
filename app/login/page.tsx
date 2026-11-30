@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { BrandLogo } from '../components/BrandLogo';
 import { LanguageSwitch, useI18n } from '../components/I18n';
 import { signInWithPassword } from './actions';
 
@@ -30,7 +31,7 @@ export default function LoginPage() {
   return (
     <main className="login">
       <div className="row" style={{ justifyContent: 'space-between', paddingBottom: 22 }}>
-        <div className="brand" style={{ padding: 0 }}><span className="brand-mark">pd</span><span>{t.appName}</span></div>
+        <BrandLogo height={36} />
         <LanguageSwitch className="small" />
       </div>
       <h1>{t.login.title}</h1>
