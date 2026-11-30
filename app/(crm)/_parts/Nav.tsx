@@ -21,6 +21,7 @@ export const GROUPS: Group[] = [
   ] },
   { label: (t) => t.nav.groupTools, items: [
     { href: '/import', label: (t) => t.nav.import, color: '#c2410c', letter: 'I' },
+    { href: '/linkup', label: (t) => t.linkup.nav, color: '#0a66c2', letter: 'in' },
   ] },
   { label: (t) => t.nav.groupAdmin, admin: true, items: [
     { href: '/settings', label: (t) => t.nav.settings, color: '#111827', letter: '⚙' },

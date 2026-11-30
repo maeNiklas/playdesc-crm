@@ -154,7 +154,7 @@ export async function deleteDeal(id: string) {
 
 /* ---------------- Aktiviteter ---------------- */
 
-const ACTIVITY_TYPES = ['note', 'email', 'call', 'meeting'] as const;
+const ACTIVITY_TYPES = ['note', 'email', 'call', 'meeting', 'linkedin'] as const;
 
 export async function addActivity(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();

@@ -17,7 +17,7 @@ function Hidden({ refs }: { refs: Ref }) {
   </>;
 }
 
-const TYPES = ['note', 'call', 'email', 'meeting'] as const;
+const TYPES = ['note', 'call', 'email', 'meeting', 'linkedin'] as const;
 
 export function ActivityComposer({ refs }: { refs: Ref }) {
   const { t } = useI18n();

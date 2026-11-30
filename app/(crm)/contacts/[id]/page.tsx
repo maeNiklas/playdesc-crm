@@ -9,6 +9,7 @@ import { ConfirmButton } from '@/app/components/ConfirmButton';
 import { deleteContact } from '../../actions';
 import { ContactForm } from '../../_parts/forms';
 import { RelatedActivity, RelatedTasks } from '../../_parts/Related';
+import { ContactLinkup } from '../../_parts/LinkupPanels';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const [{ db }, { t }] = await Promise.all([requireMember(), i18n()]);
@@ -20,9 +21,10 @@ export default async function Contact({ params }: { params: Promise<{ id: string
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [{ db, me }, members, companies, { t, f }] = await Promise.all([requireMember(), listMembers(), companyOptions(), i18n()]);
-  const [{ data: c }, { data: deals }] = await Promise.all([
+  const [{ data: c }, { data: deals }, { count: linkupOn }] = await Promise.all([
     db.from('contacts').select('*, companies(id, name)').eq('id', id).maybeSingle(),
     db.from('deals').select('id, name, amount, currency, close_date, stages(name, kind)').eq('contact_id', id).order('created_at', { ascending: false }),
+    db.from('integrations').select('provider', { count: 'exact', head: true }).eq('provider', 'linkupapi'),
   ]);
   if (!c) notFound();
   const name = personName(c);
@@ -69,6 +71,7 @@ export default async function Contact({ params }: { params: Promise<{ id: string
             </div>
           ))}
         </section>
+        {!!linkupOn && <ContactLinkup contactId={c.id} hasLinkedIn={!!c.linkedin_url} hasEmail={!!c.email} />}
         <RelatedTasks refs={{ contact_id: c.id }} hide="contact" />
       </div>
     </div>

@@ -9,6 +9,7 @@ import { ConfirmButton } from '@/app/components/ConfirmButton';
 import { deleteCompany } from '../../actions';
 import { CompanyForm, ContactForm, DealForm } from '../../_parts/forms';
 import { RelatedActivity, RelatedTasks } from '../../_parts/Related';
+import { CompanyLinkup } from '../../_parts/LinkupPanels';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const [{ db }, { t }] = await Promise.all([requireMember(), i18n()]);
@@ -20,12 +21,13 @@ export default async function Company({ params }: { params: Promise<{ id: string
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [{ db, me }, members, { t, f }] = await Promise.all([requireMember(), listMembers(), i18n()]);
-  const [{ data: c }, { data: contacts }, { data: deals }, stages, allContacts] = await Promise.all([
+  const [{ data: c }, { data: contacts }, { data: deals }, stages, allContacts, { count: linkupOn }] = await Promise.all([
     db.from('companies').select('*').eq('id', id).maybeSingle(),
     db.from('contacts').select('id, first_name, last_name, email, phone, title').eq('company_id', id).order('first_name'),
     db.from('deals').select('id, name, amount, currency, close_date, stages(name, kind)').eq('company_id', id).order('created_at', { ascending: false }),
     loadStages(),
     contactOptions(id),
+    db.from('integrations').select('provider', { count: 'exact', head: true }).eq('provider', 'linkupapi'),
   ]);
   if (!c) notFound();
   const site = c.domain ? `https://${c.domain}` : null;
@@ -95,6 +97,7 @@ export default async function Company({ params }: { params: Promise<{ id: string
             <DealForm members={members} me={me.email} companies={[]} contacts={allContacts} stages={stages} companyId={c.id} stay />
           </details>
         </section>
+        {!!linkupOn && <CompanyLinkup companyId={c.id} />}
         <RelatedTasks refs={{ company_id: c.id }} hide="company" />
       </div>
     </div>

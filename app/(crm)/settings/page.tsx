@@ -4,6 +4,8 @@ import { stages as loadStages } from '@/lib/queries';
 import { ActionForm } from '@/app/components/ActionForm';
 import { addMember, saveStage } from '../actions';
 import { MemberRow, StageDelete } from './client';
+import { getLinkup, type LinkupAccount } from '@/lib/linkup/client';
+import { LinkupSettings } from './LinkupSettings';
 
 export async function generateMetadata() { return { title: (await i18n()).t.settings.title }; }
 
@@ -13,6 +15,16 @@ export default async function Settings() {
   const [{ db, me }, { t }] = await Promise.all([requireAdmin(), i18n()]);
   const [{ data: members }, stages] = await Promise.all([db.from('members').select('email, name, role').order('email'), loadStages()]);
   const nextPos = (stages.at(-1)?.position ?? 0) + 1;
+  const l = await getLinkup().catch(() => null);
+  let linkup = null as null | { hint: string | null; by: string | null; accountId: string | null; lastError: string | null; credits: number | null; accounts: LinkupAccount[]; error: string | null };
+  if (l) {
+    const [acc, cr] = await Promise.allSettled([l.listAccounts(), l.credits()]);
+    linkup = {
+      hint: l.hint, by: l.connectedBy, accountId: l.accountId, lastError: l.lastError,
+      accounts: acc.status === 'fulfilled' ? acc.value : [], credits: cr.status === 'fulfilled' ? cr.value : null,
+      error: acc.status === 'rejected' ? String((acc.reason as Error)?.message ?? acc.reason) : null,
+    };
+  }
   const kindSelect = (v: string) => (
     <select name="kind" defaultValue={v} aria-label={t.settings.kind}>{KINDS.map((k) => <option key={k} value={k}>{t.stageKind[k]}</option>)}</select>
   );
@@ -63,6 +75,7 @@ export default async function Settings() {
           </div>
         </ActionForm>
       </section>
+      <LinkupSettings connected={linkup} />
     </div>
   </>;
 }

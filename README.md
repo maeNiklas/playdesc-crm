@@ -47,3 +47,19 @@ så den publika anon-nyckeln kan inte läsa något direkt.
 
 Koppling till playdesc via dess API (`docs/playdesc-api.md` i playdesc-repot): skicka bolag, kontakter och
 aktiviteter med en `pdk_`-nyckel.
+
+## LinkupAPI (LinkedIn, WhatsApp, mejl, berikning)
+
+En administratör lägger in LinkupAPI-nyckeln under **Settings → LinkupAPI**. Nyckeln sparas krypterad
+(AES-256-GCM, nyckel från `ENCRYPTION_KEY` eller service role-nyckeln). LinkedIn-, WhatsApp- och mejlkonton
+kopplas hos LinkupAPI och väljs som standardkonto i inställningarna.
+
+- **LinkupAPI-sidan** (`/linkup`) kör alla funktioner: profiler och bolag, Sales Navigator, nätverk, meddelanden
+  (LinkedIn, WhatsApp, mejl), inlägg, jobb, Recruiter-licens och berikning. Funktioner som skickar eller ändrar
+  något markeras med ✎ och kräver bekräftelse. Sökresultat med personer eller bolag kan läggas in i CRM:et.
+- **Bolag:** Berika (fyller tomma fält från domän/LinkedIn) och Hitta personer (lägg till som kontakter).
+- **Kontakter:** Berika, Hitta e-post, Verifiera e-post, LinkedIn-profil, Kontaktförfrågan, Meddelande och
+  Konversation. Skickade förfrågningar och meddelanden loggas som LinkedIn-aktiviteter.
+
+Alla funktioner finns i `lib/linkup/catalog.ts`. Om LinkupAPI använder en annan sökväg för ett område går den att
+skriva över utan kodändring med miljövariabeln `LINKUPAPI_PATHS`, t.ex. `{"content":"/posts","credits":"/credits"}`.

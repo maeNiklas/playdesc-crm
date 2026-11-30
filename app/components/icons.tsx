@@ -12,4 +12,6 @@ export const IconMail = () => <svg {...p}><rect x="3" y="5" width="18" height="1
 export const IconPhone = () => <svg {...p}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>;
 export const IconCalendar = () => <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>;
 
-export const ACTIVITY_ICON: Record<string, () => React.JSX.Element> = { note: IconNote, email: IconMail, call: IconPhone, meeting: IconCalendar };
+export const IconLinkedIn = () => <svg {...p}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" /></svg>;
+
+export const ACTIVITY_ICON: Record<string, () => React.JSX.Element> = { note: IconNote, email: IconMail, call: IconPhone, meeting: IconCalendar, linkedin: IconLinkedIn };
