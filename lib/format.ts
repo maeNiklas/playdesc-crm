@@ -1,30 +1,10 @@
-export const TYPE_LABEL: Record<string, string> = { note: 'Anteckning', email: 'Mejl', call: 'Samtal', meeting: 'Möte' };
-export const STATUS_LABEL: Record<string, string> = {
-  prospect: 'Prospekt', customer: 'Kund', partner: 'Partner', churned: 'Före detta kund', other: 'Övrigt',
-};
-
-export function money(n: number | string | null | undefined, currency = 'SEK') {
-  if (n === null || n === undefined || n === '') return '–';
-  return new Intl.NumberFormat('sv-SE', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Number(n));
-}
-
-export function date(d: string | null | undefined) {
-  if (!d) return '–';
-  return new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeZone: 'Europe/Stockholm' }).format(new Date(d));
-}
-
-export function dateTime(d: string | null | undefined) {
-  if (!d) return '–';
-  return new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Stockholm' }).format(new Date(d));
-}
-
 /** Dagens datum (YYYY-MM-DD) i svensk tid. */
 export function today() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
 }
 
 export function personName(c: { first_name?: string | null; last_name?: string | null; email?: string | null }) {
-  return [c.first_name, c.last_name].filter(Boolean).join(' ').trim() || c.email || 'Namnlös';
+  return [c.first_name, c.last_name].filter(Boolean).join(' ').trim() || c.email || '–';
 }
 
 export function initials(s: string) {

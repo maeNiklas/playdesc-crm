@@ -15,6 +15,8 @@ Next.js 15 + Supabase (Postgres + inloggning), byggt för att hostas på Vercel.
 - **Översikt** – pipeline-värde, vunnet denna månad, affärer som stänger inom 30 dagar, mina uppgifter.
 - **Import** – CSV för bolag och kontakter (svenska/engelska rubriker, komma eller semikolon).
 - **Inställningar** (admin) – användare och pipeline-steg.
+- **Språk** – engelska som standard, svenska valbart per användare (längst ner i sidomenyn och på inloggningssidan).
+  Texterna finns i `lib/i18n.ts`.
 
 ## Kom igång
 

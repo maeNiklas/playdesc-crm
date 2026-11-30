@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { listMembers, requireMember } from '@/lib/auth';
 import { activitiesFor, stages as loadStages, tasksFor } from '@/lib/queries';
-import { date, money, today } from '@/lib/format';
+import { today } from '@/lib/format';
+import { i18n } from '@/lib/locale';
 import { Timeline } from './_parts/Timeline';
 import { TaskComposer, TaskList } from './_parts/client';
 
-export const metadata = { title: 'Översikt' };
+export async function generateMetadata() { return { title: (await i18n()).t.nav.home }; }
 
 export default async function Overview() {
-  const { db, me } = await requireMember();
+  const [{ db, me }, { t, f }] = await Promise.all([requireMember(), i18n()]);
   const [members, stages, mine, recent] = await Promise.all([
     listMembers(), loadStages(), tasksFor({ open: true, assignee: me.email }), activitiesFor({}, 15),
   ]);
@@ -31,25 +32,25 @@ export default async function Overview() {
   const due = mine.filter((t) => t.due_date && t.due_date <= now);
 
   return <>
-    <div className="page-head"><div><h1>Hej {me.name?.split(' ')[0] ?? me.email.split('@')[0]}</h1><div className="muted sub">{date(new Date().toISOString())}</div></div></div>
+    <div className="page-head"><div><h1>{t.home.greeting(me.name?.split(' ')[0] ?? me.email.split('@')[0])}</h1><div className="muted sub">{f.date(new Date().toISOString())}</div></div></div>
     <div className="kpis">
-      <div className="kpi"><div className="l">Öppen pipeline</div><div className="v">{money(pipeline)}</div><div className="l">{openDeals.length} affärer</div></div>
-      <div className="kpi"><div className="l">Viktad pipeline</div><div className="v">{money(weighted)}</div><div className="l">belopp × sannolikhet</div></div>
-      <div className="kpi"><div className="l">Vunnet denna månad</div><div className="v">{money(wonSum)}</div><div className="l">{won?.length ?? 0} affärer</div></div>
-      <div className="kpi"><div className="l">Mina uppgifter att göra</div><div className="v">{due.length}</div><div className="l">förfallna eller idag</div></div>
+      <div className="kpi"><div className="l">{t.home.openPipeline}</div><div className="v">{f.money(pipeline)}</div><div className="l">{t.home.deals(openDeals.length)}</div></div>
+      <div className="kpi"><div className="l">{t.home.weighted}</div><div className="v">{f.money(weighted)}</div><div className="l">{t.home.weightedHint}</div></div>
+      <div className="kpi"><div className="l">{t.home.wonThisMonth}</div><div className="v">{f.money(wonSum)}</div><div className="l">{t.home.deals(won?.length ?? 0)}</div></div>
+      <div className="kpi"><div className="l">{t.home.myDue}</div><div className="v">{due.length}</div><div className="l">{t.home.myDueHint}</div></div>
     </div>
     <div className="cols">
       <div>
         <section className="card">
-          <h2>Affärer som ska avslutas inom 30 dagar</h2>
-          {!closing.length ? <p className="muted small" style={{ margin: 0 }}>Inga öppna affärer med avslutsdatum de närmaste 30 dagarna.</p> : (
+          <h2>{t.home.closingSoon}</h2>
+          {!closing.length ? <p className="muted small" style={{ margin: 0 }}>{t.home.closingNone}</p> : (
             <table className="list">
               <tbody>
                 {closing.map((d) => (
                   <tr key={d.id}>
                     <td><Link className="name" href={`/deals/${d.id}`}>{d.name}</Link><div className="muted small">{d.companies?.name}</div></td>
-                    <td className="num">{money(d.amount, d.currency)}</td>
-                    <td className={d.close_date < now ? 'overdue' : ''}>{date(d.close_date)}</td>
+                    <td className="num">{f.money(d.amount, d.currency)}</td>
+                    <td className={d.close_date < now ? 'overdue' : ''}>{f.date(d.close_date)}</td>
                     <td className="muted">{d.owner_email?.split('@')[0]}</td>
                   </tr>
                 ))}
@@ -58,16 +59,16 @@ export default async function Overview() {
           )}
         </section>
         <section className="card">
-          <h2>Senaste aktiviteter</h2>
+          <h2>{t.home.recent}</h2>
           <Timeline items={recent} />
         </section>
       </div>
       <div>
         <section className="card">
-          <h2>Mina uppgifter</h2>
+          <h2>{t.home.myTasks}</h2>
           <TaskList tasks={mine} />
           <div style={{ marginTop: 12 }}><TaskComposer refs={{}} members={members} me={me.email} /></div>
-          <p className="small" style={{ marginBottom: 0 }}><Link href="/tasks">Alla uppgifter →</Link></p>
+          <p className="small" style={{ marginBottom: 0 }}><Link href="/tasks">{t.task.allTasks}</Link></p>
         </section>
       </div>
     </div>

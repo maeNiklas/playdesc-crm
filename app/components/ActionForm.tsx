@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from 'react';
 import type { ActionState } from '@/app/(crm)/actions';
+import { useI18n } from './I18n';
 
 type Props = {
   action: (s: ActionState, f: FormData) => Promise<ActionState>;
@@ -15,7 +16,8 @@ type Props = {
 };
 
 /** Formulär som visar fel/klar-meddelande från en serveråtgärd. */
-export function ActionForm({ action, children, className = 'form', resetOnOk, submit = 'Spara', pendingLabel = 'Sparar…', extra }: Props) {
+export function ActionForm({ action, children, className = 'form', resetOnOk, submit, pendingLabel, extra }: Props) {
+  const { t } = useI18n();
   const [state, run, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state?.ok && resetOnOk) ref.current?.reset(); }, [state, resetOnOk]);
@@ -23,7 +25,7 @@ export function ActionForm({ action, children, className = 'form', resetOnOk, su
     <form ref={ref} action={run} className={className}>
       {children}
       <div className="row">
-        <button className="btn-primary" disabled={pending}>{pending ? pendingLabel : submit}</button>
+        <button className="btn-primary" disabled={pending}>{pending ? (pendingLabel ?? t.common.saving) : (submit ?? t.common.save)}</button>
         {extra}
       </div>
       {state?.error && <div className="notice err" role="alert">{state.error}</div>}

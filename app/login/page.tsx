@@ -2,52 +2,49 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { LanguageSwitch, useI18n } from '../components/I18n';
 import { signInWithPassword } from './actions';
 
-const ERRORS: Record<string, string> = {
-  not_invited: 'Kontot har inte bjudits in till CRM:et. Be en administratör lägga till din e-postadress.',
-  auth: 'Inloggningen misslyckades. Försök igen.',
-};
-
 export default function LoginPage() {
+  const { t } = useI18n();
   const [state, action, pending] = useActionState(signInWithPassword, null as null | { error?: string });
+  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState<'' | 'google' | 'azure'>('');
 
-  useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('error');
-    if (code) setErr(ERRORS[code] ?? ERRORS.auth!);
-  }, []);
+  useEffect(() => { setCode(new URLSearchParams(window.location.search).get('error') ?? ''); }, []);
+  const urlError = code ? (code === 'not_invited' ? t.login.notInvited : t.login.failed) : '';
 
   async function oauth(provider: 'google' | 'azure') {
-    setBusy(provider); setErr('');
+    setBusy(provider); setErr(''); setCode('');
     const { error } = await createClient().auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'azure' ? 'email openid profile' : undefined },
     });
     if (error) {
       setBusy('');
-      setErr(/not enabled|unsupported provider/i.test(error.message)
-        ? `Inloggning med ${provider === 'google' ? 'Google' : 'Microsoft'} är inte aktiverad. Använd e-post och lösenord.`
-        : error.message);
+      setErr(/not enabled|unsupported provider/i.test(error.message) ? t.login.providerOff(provider === 'google' ? 'Google' : 'Microsoft') : error.message);
     }
   }
 
   return (
     <main className="login">
-      <div className="brand" style={{ padding: '0 0 22px' }}><span className="brand-mark">pd</span><span>playdesc CRM</span></div>
-      <h1>Logga in</h1>
-      <p className="muted" style={{ margin: 0 }}>Med ditt jobbkonto eller e-post och lösenord.</p>
-      <div className="oauth">
-        <button type="button" onClick={() => oauth('google')} disabled={!!busy}>{busy === 'google' ? 'Skickar vidare…' : 'Fortsätt med Google'}</button>
-        <button type="button" onClick={() => oauth('azure')} disabled={!!busy}>{busy === 'azure' ? 'Skickar vidare…' : 'Fortsätt med Microsoft'}</button>
+      <div className="row" style={{ justifyContent: 'space-between', paddingBottom: 22 }}>
+        <div className="brand" style={{ padding: 0 }}><span className="brand-mark">pd</span><span>{t.appName}</span></div>
+        <LanguageSwitch className="small" />
       </div>
-      {err && <div className="notice err" style={{ marginTop: 12 }}>{err}</div>}
-      <div className="divider"><span>eller</span></div>
+      <h1>{t.login.title}</h1>
+      <p className="muted" style={{ margin: 0 }}>{t.login.subtitle}</p>
+      <div className="oauth">
+        <button type="button" onClick={() => oauth('google')} disabled={!!busy}>{busy === 'google' ? t.login.redirecting : t.login.google}</button>
+        <button type="button" onClick={() => oauth('azure')} disabled={!!busy}>{busy === 'azure' ? t.login.redirecting : t.login.microsoft}</button>
+      </div>
+      {(err || urlError) && <div className="notice err" style={{ marginTop: 12 }}>{err || urlError}</div>}
+      <div className="divider"><span>{t.login.or}</span></div>
       <form action={action} className="form">
-        <label>E-post<input type="email" name="email" required autoComplete="username" /></label>
-        <label>Lösenord<input type="password" name="password" required autoComplete="current-password" /></label>
-        <button className="btn-primary" disabled={pending} style={{ justifyContent: 'center' }}>{pending ? 'Loggar in…' : 'Logga in'}</button>
+        <label>{t.common.email}<input type="email" name="email" required autoComplete="username" /></label>
+        <label>{t.login.password}<input type="password" name="password" required autoComplete="current-password" /></label>
+        <button className="btn-primary" disabled={pending} style={{ justifyContent: 'center' }}>{pending ? t.login.submitting : t.login.submit}</button>
         {state?.error && <div className="notice err">{state.error}</div>}
       </form>
     </main>

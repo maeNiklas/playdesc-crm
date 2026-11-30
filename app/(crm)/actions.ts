@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin, requireMember } from '@/lib/auth';
 import { mapHeaders, parseCsv } from '@/lib/csv';
+import type { Dict } from '@/lib/i18n';
+import { i18n } from '@/lib/locale';
 import { clean, normalizeDomain, parseAmount } from '@/lib/normalize';
 
 export type ActionState = { error?: string; ok?: string } | null;
@@ -15,11 +17,11 @@ const optDate = (v: FormDataEntryValue | null) => (v && /^\d{4}-\d{2}-\d{2}$/.te
 const optEmail = (v: FormDataEntryValue | null) => clean(v)?.toLowerCase() ?? null;
 const str = (f: FormData, k: string) => clean(f.get(k));
 
-function dbError(e: { message: string; code?: string } | null): ActionState {
+function dbError(t: Dict, e: { message: string; code?: string } | null): ActionState {
   if (!e) return null;
-  if (e.code === '23505') return { error: 'Det finns redan en post med samma domän eller e-post.' };
-  if (e.code === '23503') return { error: 'Posten används på andra ställen och kan inte ändras så.' };
-  if (e.code === '23514') return { error: 'Obligatoriska fält saknas eller har fel värde.' };
+  if (e.code === '23505') return { error: t.errors.duplicate };
+  if (e.code === '23503') return { error: t.errors.inUse };
+  if (e.code === '23514') return { error: t.errors.invalid };
   return { error: e.message };
 }
 
@@ -27,12 +29,13 @@ function dbError(e: { message: string; code?: string } | null): ActionState {
 
 export async function saveCompany(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();
+  const { t } = await i18n();
   const id = optUuid(f.get('id'));
   const name = str(f, 'name');
-  if (!name) return { error: 'Ange bolagets namn.' };
+  if (!name) return { error: t.errors.companyName };
   const rawDomain = str(f, 'domain');
   const domain = normalizeDomain(rawDomain);
-  if (rawDomain && !domain) return { error: 'Domänen ser inte giltig ut (t.ex. exempel.se).' };
+  if (rawDomain && !domain) return { error: t.errors.domain };
   const employees = str(f, 'employees');
   const row = {
     name, domain,
@@ -45,12 +48,12 @@ export async function saveCompany(_: ActionState, f: FormData): Promise<ActionSt
   };
   if (id) {
     const { error } = await db.from('companies').update(row).eq('id', id);
-    if (error) return dbError(error);
+    if (error) return dbError(t, error);
     revalidatePath('/companies'); revalidatePath(`/companies/${id}`);
-    return { ok: 'Sparat.' };
+    return { ok: t.common.saved };
   }
   const { data, error } = await db.from('companies').insert({ ...row, created_by: me.email }).select('id').single();
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidatePath('/companies');
   redirect(`/companies/${data.id}`);
 }
@@ -66,9 +69,10 @@ export async function deleteCompany(id: string) {
 
 export async function saveContact(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();
+  const { t } = await i18n();
   const id = optUuid(f.get('id'));
   const email = optEmail(f.get('email'));
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'E-postadressen ser inte giltig ut.' };
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: t.errors.email };
   const row = {
     first_name: str(f, 'first_name'), last_name: str(f, 'last_name'), email,
     phone: str(f, 'phone'), title: str(f, 'title'), linkedin_url: str(f, 'linkedin_url'),
@@ -76,18 +80,18 @@ export async function saveContact(_: ActionState, f: FormData): Promise<ActionSt
     owner_email: optEmail(f.get('owner_email')),
     notes: str(f, 'notes'),
   };
-  if (!row.first_name && !row.last_name && !row.email) return { error: 'Ange namn eller e-post.' };
+  if (!row.first_name && !row.last_name && !row.email) return { error: t.errors.nameOrEmail };
   if (id) {
     const { error } = await db.from('contacts').update(row).eq('id', id);
-    if (error) return dbError(error);
+    if (error) return dbError(t, error);
     revalidatePath('/contacts'); revalidatePath(`/contacts/${id}`);
     if (row.company_id) revalidatePath(`/companies/${row.company_id}`);
-    return { ok: 'Sparat.' };
+    return { ok: t.common.saved };
   }
   const { data, error } = await db.from('contacts').insert({ ...row, created_by: me.email }).select('id').single();
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidatePath('/contacts');
-  if (f.get('stay') && row.company_id) { revalidatePath(`/companies/${row.company_id}`); return { ok: 'Kontakten är tillagd.' }; }
+  if (f.get('stay') && row.company_id) { revalidatePath(`/companies/${row.company_id}`); return { ok: t.ok.contactAdded }; }
   redirect(`/contacts/${data.id}`);
 }
 
@@ -102,14 +106,15 @@ export async function deleteContact(id: string) {
 
 export async function saveDeal(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();
+  const { t } = await i18n();
   const id = optUuid(f.get('id'));
   const name = str(f, 'name');
-  if (!name) return { error: 'Ange ett namn på affären.' };
+  if (!name) return { error: t.errors.dealName };
   const stage_id = optUuid(f.get('stage_id'));
-  if (!stage_id) return { error: 'Välj ett steg.' };
+  if (!stage_id) return { error: t.errors.stage };
   const rawAmount = str(f, 'amount');
   const amount = parseAmount(rawAmount);
-  if (rawAmount && amount === null) return { error: 'Beloppet ska vara ett positivt tal.' };
+  if (rawAmount && amount === null) return { error: t.errors.amount };
   const row = {
     name, stage_id, amount,
     currency: (str(f, 'currency') ?? 'SEK').toUpperCase().slice(0, 3),
@@ -122,14 +127,14 @@ export async function saveDeal(_: ActionState, f: FormData): Promise<ActionState
   };
   if (id) {
     const { error } = await db.from('deals').update(row).eq('id', id);
-    if (error) return dbError(error);
+    if (error) return dbError(t, error);
     revalidatePath('/deals'); revalidatePath(`/deals/${id}`); revalidatePath('/');
-    return { ok: 'Sparat.' };
+    return { ok: t.common.saved };
   }
   const { data, error } = await db.from('deals').insert({ ...row, created_by: me.email }).select('id').single();
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidatePath('/deals'); revalidatePath('/');
-  if (f.get('stay') && row.company_id) { revalidatePath(`/companies/${row.company_id}`); return { ok: 'Affären är skapad.' }; }
+  if (f.get('stay') && row.company_id) { revalidatePath(`/companies/${row.company_id}`); return { ok: t.ok.dealCreated }; }
   redirect(`/deals/${data.id}`);
 }
 
@@ -153,14 +158,15 @@ const ACTIVITY_TYPES = ['note', 'email', 'call', 'meeting'] as const;
 
 export async function addActivity(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();
+  const { t } = await i18n();
   const type = z.enum(ACTIVITY_TYPES).safeParse(f.get('type'));
-  if (!type.success) return { error: 'Välj typ av aktivitet.' };
+  if (!type.success) return { error: t.errors.activityType };
   const body = str(f, 'body');
   const subject = str(f, 'subject');
-  if (!body && !subject) return { error: 'Skriv något om aktiviteten.' };
+  if (!body && !subject) return { error: t.errors.activityBody };
   const when = str(f, 'occurred_at');
   const occurred = when ? new Date(when) : new Date();
-  if (Number.isNaN(occurred.getTime())) return { error: 'Ogiltigt datum.' };
+  if (Number.isNaN(occurred.getTime())) return { error: t.errors.date };
   let company_id = optUuid(f.get('company_id'));
   const contact_id = optUuid(f.get('contact_id'));
   const deal_id = optUuid(f.get('deal_id'));
@@ -171,9 +177,9 @@ export async function addActivity(_: ActionState, f: FormData): Promise<ActionSt
     type: type.data, subject, body, occurred_at: occurred.toISOString(),
     company_id, contact_id, deal_id, author_email: me.email,
   });
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidateRelated({ company_id, contact_id, deal_id });
-  return { ok: 'Aktiviteten är loggad.' };
+  return { ok: t.ok.activityLogged };
 }
 
 export async function deleteActivity(id: string) {
@@ -186,8 +192,9 @@ export async function deleteActivity(id: string) {
 
 export async function addTask(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();
+  const { t } = await i18n();
   const title = str(f, 'title');
-  if (!title) return { error: 'Skriv vad som ska göras.' };
+  if (!title) return { error: t.errors.taskTitle };
   let company_id = optUuid(f.get('company_id'));
   const contact_id = optUuid(f.get('contact_id'));
   const deal_id = optUuid(f.get('deal_id'));
@@ -198,9 +205,9 @@ export async function addTask(_: ActionState, f: FormData): Promise<ActionState>
     assignee_email: optEmail(f.get('assignee_email')) ?? me.email,
     company_id, contact_id, deal_id, created_by: me.email,
   });
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidateRelated({ company_id, contact_id, deal_id });
-  return { ok: 'Uppgiften är skapad.' };
+  return { ok: t.ok.taskCreated };
 }
 
 export async function toggleTask(id: string, done: boolean) {
@@ -227,13 +234,14 @@ function revalidateRelated(r: { company_id: string | null; contact_id: string | 
 
 export async function addMember(_: ActionState, f: FormData): Promise<ActionState> {
   const { db } = await requireAdmin();
+  const { t } = await i18n();
   const email = optEmail(f.get('email'));
-  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'Ange en giltig e-postadress.' };
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: t.errors.validEmail };
   const role = f.get('role') === 'admin' ? 'admin' : 'user';
   const { error } = await db.from('members').upsert({ email, name: str(f, 'name'), role });
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidatePath('/settings');
-  return { ok: `${email} har lagts till. Personen loggar in med Google, Microsoft eller lösenord.` };
+  return { ok: t.ok.memberAdded(email) };
 }
 
 export async function setMemberRole(email: string, role: 'admin' | 'user') {
@@ -252,26 +260,28 @@ export async function removeMember(email: string) {
 
 export async function saveStage(_: ActionState, f: FormData): Promise<ActionState> {
   const { db } = await requireAdmin();
+  const { t } = await i18n();
   const id = optUuid(f.get('id'));
   const name = str(f, 'name');
-  if (!name) return { error: 'Ange stegets namn.' };
+  if (!name) return { error: t.errors.stageName };
   const probability = Math.min(100, Math.max(0, Math.round(Number(f.get('probability') ?? 0)) || 0));
   const kind = z.enum(['open', 'won', 'lost']).catch('open').parse(f.get('kind'));
   const position = Math.round(Number(f.get('position'))) || 0;
   const row = { name, probability, kind, position };
   const { error } = id ? await db.from('stages').update(row).eq('id', id) : await db.from('stages').insert(row);
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
   revalidatePath('/settings'); revalidatePath('/deals');
-  return { ok: 'Steget är sparat.' };
+  return { ok: t.ok.stageSaved };
 }
 
 export async function deleteStage(id: string): Promise<ActionState> {
   const { db } = await requireAdmin();
+  const { t } = await i18n();
   const { count } = await db.from('deals').select('id', { count: 'exact', head: true }).eq('stage_id', uuid.parse(id));
-  if (count) return { error: `Steget har ${count} affärer. Flytta dem först.` };
+  if (count) return { error: t.errors.stageHasDeals(count) };
   await db.from('stages').delete().eq('id', id);
   revalidatePath('/settings'); revalidatePath('/deals');
-  return { ok: 'Steget är borttaget.' };
+  return { ok: t.ok.stageDeleted };
 }
 
 /* ---------------- Import ---------------- */
@@ -280,19 +290,20 @@ const MAX_ROWS = 5000;
 
 export async function importCsv(_: ActionState, f: FormData): Promise<ActionState> {
   const { db, me } = await requireMember();
+  const { t } = await i18n();
   const kind = f.get('kind') === 'contacts' ? 'contacts' : 'companies';
   const file = f.get('file');
-  if (!(file instanceof File) || file.size === 0) return { error: 'Välj en CSV-fil.' };
-  if (file.size > 3_500_000) return { error: 'Filen är för stor (max 3,5 MB).' };
+  if (!(file instanceof File) || file.size === 0) return { error: t.import.chooseFile };
+  if (file.size > 3_500_000) return { error: t.import.tooLarge };
   const rows = parseCsv(await file.text());
-  if (rows.length < 2) return { error: 'Filen saknar rader utöver rubrikraden.' };
-  if (rows.length - 1 > MAX_ROWS) return { error: `Max ${MAX_ROWS} rader per import.` };
+  if (rows.length < 2) return { error: t.import.noRows };
+  if (rows.length - 1 > MAX_ROWS) return { error: t.import.tooManyRows(MAX_ROWS) };
   const [header, ...data] = rows;
   const cell = (r: string[], i: number | undefined) => (i === undefined ? null : clean(r[i]));
 
   if (kind === 'companies') {
     const m = mapHeaders(header!, ['name', 'domain', 'org_number', 'industry', 'employees', 'city', 'country', 'phone', 'linkedin_url', 'notes']);
-    if (m.name === undefined) return { error: 'Hittar ingen kolumn för bolagsnamn (t.ex. "Namn" eller "Företag").' };
+    if (m.name === undefined) return { error: t.import.noNameColumn };
     const { data: existing } = await db.from('companies').select('id, domain, name');
     const byDomain = new Map((existing ?? []).filter((c) => c.domain).map((c) => [c.domain!.toLowerCase(), c.id]));
     const byName = new Map((existing ?? []).map((c) => [c.name.toLowerCase(), c.id]));
@@ -315,16 +326,16 @@ export async function importCsv(_: ActionState, f: FormData): Promise<ActionStat
     }
     for (let i = 0; i < inserts.length; i += 500) {
       const { error } = await db.from('companies').insert(inserts.slice(i, i + 500));
-      if (error) return { error: `Importen avbröts efter ${created} bolag: ${error.message}` };
+      if (error) return { error: t.import.abortedCompanies(created, error.message) };
       created += Math.min(500, inserts.length - i);
     }
     revalidatePath('/companies');
-    return { ok: `${created} bolag importerade, ${skipped} hoppades över (dubbletter eller utan namn).` };
+    return { ok: t.import.doneCompanies(created, skipped) };
   }
 
   const m = mapHeaders(header!, ['company', 'first_name', 'last_name', 'email', 'phone', 'title', 'linkedin_url', 'notes', 'name']);
   if (m.email === undefined && m.first_name === undefined && m.name === undefined)
-    return { error: 'Hittar ingen kolumn för namn eller e-post.' };
+    return { error: t.import.noContactColumn };
   const [{ data: existing }, { data: companies }] = await Promise.all([
     db.from('contacts').select('email').not('email', 'is', null),
     db.from('companies').select('id, name'),
@@ -358,9 +369,9 @@ export async function importCsv(_: ActionState, f: FormData): Promise<ActionStat
   }
   for (let i = 0; i < inserts.length; i += 500) {
     const { error } = await db.from('contacts').insert(inserts.slice(i, i + 500));
-    if (error) return { error: `Importen avbröts efter ${created} kontakter: ${error.message}` };
+    if (error) return { error: t.import.abortedContacts(created, error.message) };
     created += Math.min(500, inserts.length - i);
   }
   revalidatePath('/contacts'); revalidatePath('/companies');
-  return { ok: `${created} kontakter importerade (${newCompanies} nya bolag), ${skipped} hoppades över.` };
+  return { ok: t.import.doneContacts(created, newCompanies, skipped) };
 }

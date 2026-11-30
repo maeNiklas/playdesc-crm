@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { useOptimistic, useState, useTransition } from 'react';
 import { moveDeal } from '../actions';
-import { date, money, today } from '@/lib/format';
+import { today } from '@/lib/format';
+import { useI18n } from '@/app/components/I18n';
 
 type Stage = { id: string; name: string; probability: number; kind: string };
 export type BoardDeal = { id: string; name: string; amount: number | null; currency: string; close_date: string | null; stage_id: string; owner_email: string | null; company: string | null };
 
 /** Pipeline som kanban. Dra ett kort till en annan kolumn för att byta steg. */
 export function Board({ stages, deals }: { stages: Stage[]; deals: BoardDeal[] }) {
+  const { t, f } = useI18n();
   const [items, move] = useOptimistic(deals, (cur, { id, stage }: { id: string; stage: string }) => cur.map((d) => (d.id === id ? { ...d, stage_id: stage } : d)));
   const [, start] = useTransition();
   const [dragging, setDragging] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function Board({ stages, deals }: { stages: Stage[]; deals: BoardDeal[] }
     if (!id || items.find((d) => d.id === id)?.stage_id === stageId) return;
     start(async () => {
       move({ id, stage: stageId });
-      try { await moveDeal(id, stageId); setErr(''); } catch { setErr('Kunde inte flytta affären. Ladda om sidan och försök igen.'); }
+      try { await moveDeal(id, stageId); setErr(''); } catch { setErr(t.deal.moveFailed); }
     });
   }
 
@@ -44,7 +46,7 @@ export function Board({ stages, deals }: { stages: Stage[]; deals: BoardDeal[] }
             onDrop={(e) => { e.preventDefault(); drop(s.id); }}>
             <div className="col-head">
               <div className="t"><span>{s.name}</span><span className="muted">{list.length}</span></div>
-              <div className="s">{money(sum)}{s.kind === 'open' ? ` · ${s.probability} %` : ''}</div>
+              <div className="s">{f.money(sum)}{s.kind === 'open' ? ` · ${s.probability} %` : ''}</div>
             </div>
             <div className="col-body">
               {list.map((d) => (
@@ -54,11 +56,11 @@ export function Board({ stages, deals }: { stages: Stage[]; deals: BoardDeal[] }
                   <Link href={`/deals/${d.id}`} draggable={false}>{d.name}</Link>
                   {d.company && <span className="muted">{d.company}</span>}
                   <div className="meta">
-                    <span>{money(d.amount, d.currency)}</span>
-                    {d.close_date && <span className={s.kind === 'open' && d.close_date < now ? 'overdue' : ''}>{date(d.close_date)}</span>}
+                    <span>{f.money(d.amount, d.currency)}</span>
+                    {d.close_date && <span className={s.kind === 'open' && d.close_date < now ? 'overdue' : ''}>{f.date(d.close_date)}</span>}
                   </div>
                   {d.owner_email && <span className="muted small">{d.owner_email.split('@')[0]}</span>}
-                  <select aria-label={`Flytta ${d.name}`} className="small" value={d.stage_id} style={{ padding: '2px 4px' }}
+                  <select aria-label={t.deal.moveLabel(d.name)} className="small" value={d.stage_id} style={{ padding: '2px 4px' }}
                     onChange={(e) => moveTo(d.id, e.target.value)}>
                     {stages.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                   </select>
