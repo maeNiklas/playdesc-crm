@@ -52,7 +52,8 @@ export function Crumb() {
   const path = usePathname();
   const { t } = useI18n();
   const item = GROUPS.flatMap((g) => g.items).find((i) => isActive(i.href, path))
-    ?? (path.startsWith('/search') ? { color: '#475569', letter: '⌕', label: (d: Dict) => d.search.title } : null);
+    ?? (path.startsWith('/search') ? { color: '#475569', letter: '⌕', label: (d: Dict) => d.search.title }
+      : path.startsWith('/mailboxes') ? { color: '#475569', letter: '@', label: (d: Dict) => d.mail.nav } : null);
   if (!item) return <span />;
   return <div className="crumb"><span className="ico" style={{ background: item.color }}>{item.letter}</span>{item.label(t)}</div>;
 }

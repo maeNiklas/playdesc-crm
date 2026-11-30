@@ -22,7 +22,7 @@ export async function middleware(request: NextRequest) {
     },
   });
   const { data: { user } } = await supabase.auth.getUser();
-  const isPublic = path.startsWith('/login') || path.startsWith('/auth') || path === '/setup';
+  const isPublic = path.startsWith('/login') || path.startsWith('/auth') || path === '/setup' || path.startsWith('/api/cron/');
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

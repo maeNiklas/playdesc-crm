@@ -19,7 +19,10 @@ export async function Timeline({ items, hide }: { items: Activity[]; hide?: 'com
             <div style={{ minWidth: 0 }}>
               <div className="tl-head">
                 <strong>{a.subject || t.activityType[a.type]}</strong>
-                <span className="muted small">{f.dateTime(a.occurred_at)} · {a.author_email?.split('@')[0]}</span>
+                <span className="muted small">
+                  {a.direction && <span title={a.direction === 'out' ? t.mail.sent : t.mail.received}>{a.direction === 'out' ? '↗ ' : '↘ '}</span>}
+                  {f.dateTime(a.occurred_at)} · {a.mailboxes?.address ?? a.author_email?.split('@')[0]}
+                </span>
                 {hide !== 'company' && a.companies && <Link className="small" href={`/companies/${a.companies.id}`}>{a.companies.name}</Link>}
                 {hide !== 'contact' && a.contacts && <Link className="small" href={`/contacts/${a.contacts.id}`}>{personName(a.contacts)}</Link>}
                 {hide !== 'deal' && a.deals && <Link className="small" href={`/deals/${a.deals.id}`}>{a.deals.name}</Link>}

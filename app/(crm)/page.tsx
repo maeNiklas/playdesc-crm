@@ -2,9 +2,13 @@ import Link from 'next/link';
 import { listMembers, requireMember } from '@/lib/auth';
 import { activitiesFor, stages as loadStages, tasksFor } from '@/lib/queries';
 import { today } from '@/lib/format';
+import { after } from 'next/server';
 import { i18n } from '@/lib/locale';
+import { syncMailboxes } from '@/lib/mail/sync';
 import { Timeline } from './_parts/Timeline';
 import { TaskComposer, TaskList } from './_parts/client';
+
+export const maxDuration = 60;
 
 const HEAT = ['#e5484d', '#f59e0b', '#3b82f6'];
 
@@ -12,6 +16,7 @@ export async function generateMetadata() { return { title: (await i18n()).t.nav.
 
 export default async function Overview() {
   const [{ db, me }, { t, f }] = await Promise.all([requireMember(), i18n()]);
+  after(() => syncMailboxes({ userEmail: me.email, olderThanMin: 10, budgetMs: 25_000 }).then(() => undefined, () => undefined));
   const [members, stages, mine, recent] = await Promise.all([
     listMembers(), loadStages(), tasksFor({ open: true, assignee: me.email }), activitiesFor({}, 15),
   ]);

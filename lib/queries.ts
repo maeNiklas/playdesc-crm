@@ -7,6 +7,7 @@ type Person = { id: string; first_name: string | null; last_name: string | null;
 
 export type Activity = {
   id: string; type: string; subject: string | null; body: string | null; occurred_at: string; author_email: string | null;
+  direction: 'in' | 'out' | null; mailboxes: { address: string } | null;
   companies: Named; contacts: Person; deals: Named;
 };
 export type Task = {
@@ -26,7 +27,7 @@ function scope(q: any, ref: Ref) {
 
 export async function activitiesFor(ref: Ref, limit = 100) {
   const { db } = await requireMember();
-  const q = scope(db.from('activities').select(`id, type, subject, body, occurred_at, author_email, ${REL}`), ref);
+  const q = scope(db.from('activities').select(`id, type, subject, body, occurred_at, author_email, direction, mailboxes(address), ${REL}`), ref);
   const { data } = await q.order('occurred_at', { ascending: false }).limit(limit);
   return (data ?? []) as unknown as Activity[];
 }
