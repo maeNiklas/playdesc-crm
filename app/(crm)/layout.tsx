@@ -1,7 +1,6 @@
 import { requireMember } from '@/lib/auth';
 import { i18n } from '@/lib/locale';
 import { BrandLogo } from '@/app/components/BrandLogo';
-import { LanguageSwitch } from '@/app/components/I18n';
 import { SideToggle } from '@/app/components/SideToggle';
 import { Crumb, Nav, SettingsLink } from './_parts/Nav';
 
@@ -15,7 +14,6 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
         <div className="side-foot">
           <SettingsLink label={t.settings.title} />
           <div className="muted side-email" title={me.email}>{me.name ?? me.email}</div>
-          <LanguageSwitch className="side-lang" />
           <form action="/auth/signout" method="post">
             <button className="btn side-signout" style={{ width: '100%' }} title={t.nav.signOut}><span className="nav-text">{t.nav.signOut}</span><span className="side-mini" aria-hidden="true">⎋</span></button>
           </form>
