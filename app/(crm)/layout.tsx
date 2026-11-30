@@ -2,7 +2,8 @@ import { requireMember } from '@/lib/auth';
 import { i18n } from '@/lib/locale';
 import { BrandLogo } from '@/app/components/BrandLogo';
 import { SideToggle } from '@/app/components/SideToggle';
-import { Crumb, Nav, SettingsLink } from './_parts/Nav';
+import { Suspense } from 'react';
+import { Crumb, Nav, SettingsFootLink } from './_parts/Nav';
 
 export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const [{ me }, { t }] = await Promise.all([requireMember(), i18n()]);
@@ -10,9 +11,9 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
     <div className="app">
       <aside className="side">
         <div className="ws"><span className="ws-brand"><BrandLogo height={30} /></span><SideToggle /></div>
-        <Nav isAdmin={me.role === 'admin'} />
+        <Suspense><Nav isAdmin={me.role === 'admin'} /></Suspense>
         <div className="side-foot">
-          <SettingsLink label={t.settings.title} />
+          <SettingsFootLink label={t.settings.title} />
           <div className="muted side-email" title={me.email}>{me.name ?? me.email}</div>
           <form action="/auth/signout" method="post">
             <button className="btn side-signout" style={{ width: '100%' }} title={t.nav.signOut}><span className="nav-text">{t.nav.signOut}</span><span className="side-mini" aria-hidden="true">⎋</span></button>

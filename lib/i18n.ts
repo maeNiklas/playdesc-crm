@@ -106,7 +106,7 @@ const en = {
     doneContacts: (n: number, newCompanies: number, skipped: number) => `${n} contacts imported (${newCompanies} new companies), ${skipped} skipped.`,
   },
   settings: {
-    title: 'Settings', groupAccount: 'Account', groupWorkspace: 'Workspace', groupTools: 'Tools', languageHelp: 'The language of menus, buttons and texts in the CRM. Your choice is saved in this browser.', users: 'Users', usersHelp: 'Only people on this list can sign in. Admins can manage users and pipeline stages.',
+    title: 'Settings', groupAccount: 'Account', groupWorkspace: 'Workspace', groupTools: 'Tools', back: 'Back to the CRM', languageHelp: 'The language of menus, buttons and texts in the CRM. Your choice is saved in this browser.', users: 'Users', usersHelp: 'Only people on this list can sign in. Admins can manage users and pipeline stages.',
     role: 'Role', user: 'User', admin: 'Admin', addUser: 'Add user',
     addUserHelp: 'They sign in with Google or Microsoft. To use a password, create it in Supabase (Authentication → Users → Add user).',
     roleFor: (e: string) => `Role for ${e}`, confirmRemove: (e: string) => `Remove ${e}? They will no longer be able to sign in. What they created is kept.`,
@@ -297,7 +297,7 @@ const sv: Dict = {
     doneContacts: (n, newCompanies, skipped) => `${n} kontakter importerade (${newCompanies} nya bolag), ${skipped} hoppades över.`,
   },
   settings: {
-    title: 'Inställningar', groupAccount: 'Konto', groupWorkspace: 'Arbetsyta', groupTools: 'Verktyg', languageHelp: 'Språket i menyer, knappar och texter i CRM:et. Valet sparas i den här webbläsaren.', users: 'Användare', usersHelp: 'Bara personer i listan kan logga in. Administratörer kan ändra användare och pipeline-steg.',
+    title: 'Inställningar', groupAccount: 'Konto', groupWorkspace: 'Arbetsyta', groupTools: 'Verktyg', back: 'Tillbaka till CRM:et', languageHelp: 'Språket i menyer, knappar och texter i CRM:et. Valet sparas i den här webbläsaren.', users: 'Användare', usersHelp: 'Bara personer i listan kan logga in. Administratörer kan ändra användare och pipeline-steg.',
     role: 'Roll', user: 'Användare', admin: 'Administratör', addUser: 'Lägg till användare',
     addUserHelp: 'Personen loggar in med Google eller Microsoft. Vill hen använda lösenord sätter du det i Supabase (Authentication → Users → Add user).',
     roleFor: (e) => `Roll för ${e}`, confirmRemove: (e) => `Ta bort ${e}? Personen kan inte logga in längre. Det hen skapat finns kvar.`,

@@ -262,3 +262,7 @@ table.list { width: 100%; border-collapse: separate; border-spacing: 0; }
   .settings-nav .navgroup { display: flex; gap: 2px; padding: 0; border: 0; }
   .settings-nav .navlabel { display: none; }
 }
+
+/* Tillbakapil överst i inställningsmenyn */
+.side-back { font-weight: 600; }
+.back-ico { background: var(--hover) !important; color: var(--ink) !important; font-size: 13px; }
