@@ -16,6 +16,7 @@ export const SETTINGS: Group[] = [
   { label: (t) => t.settings.groupWorkspace, admin: true, items: [
     { href: '/settings/users', label: (t) => t.settings.users, color: '#111827', letter: 'U' },
     { href: '/settings/pipeline', label: (t) => t.settings.stages, color: '#7c3aed', letter: 'P' },
+    { href: '/settings/attributes', label: (t) => t.fields.nav, color: '#0f766e', letter: '≡' },
   ] },
   { label: (t) => t.settings.groupTools, items: [
     { href: '/settings/import', label: (t) => t.nav.import, color: '#c2410c', letter: 'I' },

@@ -6,6 +6,8 @@ import { useI18n } from '@/app/components/I18n';
 import { saveCompany, saveContact, saveDeal } from '../actions';
 import { personName } from '@/lib/format';
 import type { Member } from '@/lib/auth';
+import type { CustomField } from '@/lib/fields';
+import { CustomInputs } from './CustomInputs';
 
 type Opt = { id: string; name: string };
 type ContactOpt = { id: string; first_name: string | null; last_name: string | null; email: string | null; company_id: string | null };
@@ -37,7 +39,7 @@ function CompanySelect({ companies, value, onChange }: { companies: Opt[]; value
   );
 }
 
-export function CompanyForm({ c, members, me }: { c?: Record<string, any>; members: Member[]; me: string }) {
+export function CompanyForm({ c, members, me, fields = [] }: { c?: Record<string, any>; members: Member[]; me: string; fields?: CustomField[] }) {
   const { t } = useI18n();
   return (
     <ActionForm action={saveCompany} submit={c ? t.common.save : t.company.create}>
@@ -58,14 +60,15 @@ export function CompanyForm({ c, members, me }: { c?: Record<string, any>; membe
         <label>{t.company.country}<input name="country" defaultValue={c ? c.country ?? '' : t.company.defaultCountry} /></label>
         <label>{t.common.phone}<input name="phone" type="tel" defaultValue={c?.phone ?? ''} /></label>
         <label>{t.common.linkedin}<input name="linkedin_url" type="url" placeholder="https://linkedin.com/company/…" defaultValue={c?.linkedin_url ?? ''} /></label>
+        <CustomInputs fields={fields} values={c?.custom} />
         <label className="wide">{t.common.notes}<textarea name="notes" defaultValue={c?.notes ?? ''} /></label>
       </div>
     </ActionForm>
   );
 }
 
-export function ContactForm({ c, members, me, companies, companyId, stay }: {
-  c?: Record<string, any>; members: Member[]; me: string; companies: Opt[]; companyId?: string; stay?: boolean;
+export function ContactForm({ c, members, me, companies, companyId, stay, fields = [] }: {
+  c?: Record<string, any>; members: Member[]; me: string; companies: Opt[]; companyId?: string; stay?: boolean; fields?: CustomField[];
 }) {
   const { t } = useI18n();
   return (
@@ -83,6 +86,7 @@ export function ContactForm({ c, members, me, companies, companyId, stay }: {
         {!stay && <>
           <OwnerSelect members={members} value={c ? c.owner_email : me} />
           <label>{t.common.linkedin}<input name="linkedin_url" type="url" defaultValue={c?.linkedin_url ?? ''} /></label>
+          <CustomInputs fields={fields} values={c?.custom} />
           <label className="wide">{t.common.notes}<textarea name="notes" defaultValue={c?.notes ?? ''} /></label>
         </>}
       </div>

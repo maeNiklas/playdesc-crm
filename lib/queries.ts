@@ -1,5 +1,7 @@
 import 'server-only';
+import { cache } from 'react';
 import { requireMember } from './auth';
+import type { CustomField, FieldObject } from './fields';
 
 export type Ref = { company_id?: string; contact_id?: string; deal_id?: string };
 type Named = { id: string; name: string } | null;
@@ -65,3 +67,10 @@ export async function contactOptions(companyId?: string | null) {
 export function searchTerm(q: string) {
   return q.replace(/[,()*%"\\]/g, ' ').trim().slice(0, 100);
 }
+
+/** Egna attribut för ett objekt, i visningsordning. */
+export const customFields = cache(async (object: FieldObject): Promise<CustomField[]> => {
+  const { db } = await requireMember();
+  const { data } = await db.from('custom_fields').select('id, object, key, label, type, options, position').eq('object', object).order('position').order('created_at');
+  return (data ?? []) as CustomField[];
+});

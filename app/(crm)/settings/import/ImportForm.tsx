@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { useI18n } from '@/app/components/I18n';
 import { isStaleDeployError } from '@/app/components/stale';
-import { mapHeaders, parseCsv } from '@/lib/csv';
+import { mapHeaders, normalizeHeader, parseCsv } from '@/lib/csv';
+import type { CustomField } from '@/lib/fields';
 import { IMPORT_CHUNK, IMPORT_FIELDS, rowsToRecords } from '@/lib/import';
 import type { Dict } from '@/lib/i18n';
 import { importChunk, importDone } from '../../actions';
@@ -12,7 +13,8 @@ type Kind = 'companies' | 'contacts';
 type Run = { phase: 'idle' | 'running' | 'done' | 'error'; done: number; total: number; created: number; skipped: number; newCompanies: number; message?: string };
 const IDLE: Run = { phase: 'idle', done: 0, total: 0, created: 0, skipped: 0, newCompanies: 0 };
 
-function fieldLabel(t: Dict, kind: Kind, f: string) {
+function fieldLabel(t: Dict, kind: Kind, f: string, custom: CustomField[] = []) {
+  if (f.startsWith('cf_')) return custom.find((c) => `cf_${c.key}` === f)?.label ?? f;
   const L: Record<string, string> = {
     name: kind === 'companies' ? t.import.fieldCompanyName : t.import.fieldFullName,
     domain: t.company.domain, org_number: t.company.orgNumber, industry: t.company.industry, employees: t.company.employees,
@@ -26,7 +28,7 @@ function fieldLabel(t: Dict, kind: Kind, f: string) {
  * Import i två steg: 1) välj typ och fil, 2) kontrollera kopplingen kolumn → fält (förifylld automatiskt) och importera.
  * Filen läses i webbläsaren och skickas i delar, så det finns ingen radgräns.
  */
-export function ImportForm() {
+export function ImportForm({ custom }: { custom: Record<Kind, CustomField[]> }) {
   const { t } = useI18n();
   const [kind, setKind] = useState<Kind>('companies');
   const [file, setFile] = useState<{ name: string; header: string[]; data: string[][] } | null>(null);
@@ -34,6 +36,18 @@ export function ImportForm() {
   const [run, setRun] = useState<Run>(IDLE);
   const [fileError, setFileError] = useState('');
   const cancel = useRef(false);
+  const fieldsOf = (k: Kind) => [...IMPORT_FIELDS[k], ...custom[k].map((c) => `cf_${c.key}`)];
+  /** Gissar kopplingen: inbyggda fält via kända rubriker, egna attribut via sitt namn. */
+  const autoMap = (header: string[], k: Kind) => {
+    const m = mapHeaders(header, IMPORT_FIELDS[k], k);
+    const used = new Set(Object.values(m));
+    for (const c of custom[k]) {
+      const want = [normalizeHeader(c.label), normalizeHeader(c.key)];
+      const i = header.findIndex((h, j) => !used.has(j) && want.includes(normalizeHeader(h)));
+      if (i >= 0) { m[`cf_${c.key}`] = i; used.add(i); }
+    }
+    return m;
+  };
 
   async function pick(f: File | undefined, k: Kind = kind) {
     setRun(IDLE); setFileError(''); setFile(null);
@@ -42,12 +56,12 @@ export function ImportForm() {
     if (rows.length < 2) { setFileError(t.import.noRows); return; }
     const [header, ...data] = rows;
     setFile({ name: f.name, header: header!.map((h, i) => h.trim() || `#${i + 1}`), data });
-    setMap(mapHeaders(header!, IMPORT_FIELDS[k], k));
+    setMap(autoMap(header!, k));
   }
 
   function changeKind(k: Kind) {
     setKind(k); setRun(IDLE);
-    if (file) setMap(mapHeaders(file.header, IMPORT_FIELDS[k], k));
+    if (file) setMap(autoMap(file.header, k));
   }
 
   const missingRequired = kind === 'companies' ? map.name === undefined
@@ -100,11 +114,11 @@ export function ImportForm() {
           <table className="list">
             <thead><tr><th>{t.import.crmField}</th><th>{t.import.fileColumn}</th><th>{t.import.example}</th></tr></thead>
             <tbody>
-              {IMPORT_FIELDS[kind].map((f) => (
+              {fieldsOf(kind).map((f) => (
                 <tr key={f}>
-                  <td>{fieldLabel(t, kind, f)}{(kind === 'companies' && f === 'name') ? ' *' : ''}</td>
+                  <td>{fieldLabel(t, kind, f, custom[kind])}{(kind === 'companies' && f === 'name') ? ' *' : ''}</td>
                   <td style={{ padding: '3px 8px' }}>
-                    <select value={map[f] ?? ''} disabled={running} aria-label={fieldLabel(t, kind, f)} style={{ width: '100%', padding: '3px 6px' }}
+                    <select value={map[f] ?? ''} disabled={running} aria-label={fieldLabel(t, kind, f, custom[kind])} style={{ width: '100%', padding: '3px 6px' }}
                       onChange={(e) => {
                         const v = e.target.value === '' ? undefined : Number(e.target.value);
                         const next = { ...map }; delete next[f];

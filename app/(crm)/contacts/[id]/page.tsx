@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listMembers, requireMember } from '@/lib/auth';
 import { i18n } from '@/lib/locale';
-import { companyOptions } from '@/lib/queries';
+import { companyOptions, customFields } from '@/lib/queries';
+import { CustomProps } from '../../_parts/CustomProps';
 import { personName } from '@/lib/format';
 import { Avatar } from '@/app/components/Avatar';
 import { ConfirmButton } from '@/app/components/ConfirmButton';
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Contact({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [{ db, me }, members, companies, { t, f }] = await Promise.all([requireMember(), listMembers(), companyOptions(), i18n()]);
+  const [{ db, me }, members, companies, { t, f }, fields] = await Promise.all([requireMember(), listMembers(), companyOptions(), i18n(), customFields('contacts')]);
   const [{ data: c }, { data: deals }, { count: linkupOn }] = await Promise.all([
     db.from('contacts').select('*, companies(id, name)').eq('id', id).maybeSingle(),
     db.from('deals').select('id, name, amount, currency, close_date, stages(name, kind)').eq('contact_id', id).order('created_at', { ascending: false }),
@@ -49,11 +50,12 @@ export default async function Contact({ params }: { params: Promise<{ id: string
             <dt>{t.common.phone}</dt><dd>{c.phone ? <a href={`tel:${c.phone}`}>{c.phone}</a> : '–'}</dd>
             <dt>{t.common.linkedin}</dt><dd>{c.linkedin_url ? <a href={c.linkedin_url} target="_blank" rel="noreferrer">{t.common.open}</a> : '–'}</dd>
             <dt>{t.common.owner}</dt><dd>{c.owner_email ?? '–'}</dd>
+            <CustomProps fields={fields} values={c.custom} />
             {c.notes && <><dt>{t.common.notes}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{c.notes}</dd></>}
           </dl>
           <details className="edit" style={{ marginTop: 14 }}>
             <summary className="btn btn-sm">{t.common.edit}</summary>
-            <ContactForm c={c} members={members} me={me.email} companies={companies} />
+            <ContactForm c={c} members={members} me={me.email} companies={companies} fields={fields} />
           </details>
         </section>
         <RelatedActivity refs={{ contact_id: c.id }} hide="contact" />

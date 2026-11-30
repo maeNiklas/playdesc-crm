@@ -7,6 +7,8 @@ import { requireAdmin, requireMember } from '@/lib/auth';
 import type { Dict } from '@/lib/i18n';
 import { i18n } from '@/lib/locale';
 import { clean, normalizeDomain, parseAmount } from '@/lib/normalize';
+import { FIELD_TYPES, fieldKey, parseCustom, parseValue, type FieldObject } from '@/lib/fields';
+import { customFields } from '@/lib/queries';
 
 export type ActionState = { error?: string; ok?: string } | null;
 
@@ -22,6 +24,17 @@ function dbError(t: Dict, e: { message: string; code?: string } | null): ActionS
   if (e.code === '23503') return { error: t.errors.inUse };
   if (e.code === '23514') return { error: t.errors.invalid };
   return { error: e.message };
+}
+
+/** Läser egna attribut ur formuläret (fält "cf_<nyckel>") och slår ihop med befintliga värden. */
+async function customFromForm(db: any, object: FieldObject, id: string | null, f: FormData, t: Dict) {
+  const fields = await customFields(object);
+  if (!fields.length || !f.has('__custom')) return { custom: undefined as Record<string, unknown> | undefined };
+  const { values, invalid } = parseCustom(fields, (k) => (fields.find((x) => x.key === k)?.type === 'boolean' ? (f.get(`cf_${k}`) ? 'true' : 'false') : f.get(`cf_${k}`)));
+  if (invalid.length) return { error: t.fields.invalid(invalid.join(', ')) };
+  let existing: Record<string, unknown> = {};
+  if (id) existing = ((await db.from(object).select('custom').eq('id', id).maybeSingle()).data?.custom ?? {}) as Record<string, unknown>;
+  return { custom: { ...existing, ...values } };
 }
 
 /* ---------------- Bolag ---------------- */
@@ -45,6 +58,9 @@ export async function saveCompany(_: ActionState, f: FormData): Promise<ActionSt
     status: str(f, 'status') ?? 'prospect',
     notes: str(f, 'notes'),
   };
+  const cf = await customFromForm(db, 'companies', id, f, t);
+  if ('error' in cf) return { error: cf.error };
+  if (cf.custom) Object.assign(row, { custom: cf.custom });
   if (id) {
     const { error } = await db.from('companies').update(row).eq('id', id);
     if (error) return dbError(t, error);
@@ -80,6 +96,9 @@ export async function saveContact(_: ActionState, f: FormData): Promise<ActionSt
     notes: str(f, 'notes'),
   };
   if (!row.first_name && !row.last_name && !row.email) return { error: t.errors.nameOrEmail };
+  const cf = await customFromForm(db, 'contacts', id, f, t);
+  if ('error' in cf) return { error: cf.error };
+  if (cf.custom) Object.assign(row, { custom: cf.custom });
   if (id) {
     const { error } = await db.from('contacts').update(row).eq('id', id);
     if (error) return dbError(t, error);
@@ -283,6 +302,66 @@ export async function deleteStage(id: string): Promise<ActionState> {
   return { ok: t.ok.stageDeleted };
 }
 
+/* ---------------- Egna attribut (admin) ---------------- */
+
+export async function saveField(_: ActionState, f: FormData): Promise<ActionState> {
+  const { db } = await requireAdmin();
+  const { t } = await i18n();
+  const id = optUuid(f.get('id'));
+  const object = z.enum(['companies', 'contacts']).safeParse(f.get('object'));
+  if (!object.success) return { error: t.errors.invalid };
+  const label = str(f, 'label');
+  if (!label) return { error: t.fields.labelMissing };
+  const options = [...new Set(String(f.get('options') ?? '').split(/[\n,;]/).map((o) => o.trim()).filter(Boolean))].slice(0, 100);
+  if (id) {
+    const { data: cur } = await db.from('custom_fields').select('type').eq('id', id).maybeSingle();
+    if (cur?.type === 'select' && !options.length) return { error: t.fields.optionsMissing };
+    const { error } = await db.from('custom_fields').update({ label, options }).eq('id', id);
+    if (error) return dbError(t, error);
+    revalidatePath('/', 'layout');
+    return { ok: t.common.saved };
+  }
+  const type = z.enum(FIELD_TYPES).safeParse(f.get('type'));
+  if (!type.success) return { error: t.errors.invalid };
+  if (type.data === 'select' && !options.length) return { error: t.fields.optionsMissing };
+  const existing = await customFields(object.data);
+  let key = fieldKey(label);
+  for (let n = 2; existing.some((x) => x.key === key); n++) key = `${fieldKey(label).slice(0, 36)}_${n}`;
+  const position = (existing.at(-1)?.position ?? 0) + 1;
+  const { error } = await db.from('custom_fields').insert({ object: object.data, key, label, type: type.data, options, position });
+  if (error) return dbError(t, error);
+  revalidatePath('/', 'layout');
+  return { ok: t.fields.added(label) };
+}
+
+export async function moveField(id: string, dir: -1 | 1) {
+  const { db } = await requireAdmin();
+  const { data: f } = await db.from('custom_fields').select('id, object').eq('id', uuid.parse(id)).maybeSingle();
+  if (!f) return;
+  const list = await customFields(f.object as FieldObject);
+  const i = list.findIndex((x) => x.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j]!, list[i]!];
+  await Promise.all(list.map((x, n) => db.from('custom_fields').update({ position: n + 1 }).eq('id', x.id)));
+  revalidatePath('/', 'layout');
+}
+
+/** Tar bort attributet och dess värden på alla poster. */
+export async function deleteField(id: string) {
+  const { db } = await requireAdmin();
+  const { data: f } = await db.from('custom_fields').delete().eq('id', uuid.parse(id)).select('object, key').maybeSingle();
+  if (f) {
+    // Rensa värdet i omgångar; rader utan värdet faller ur filtret efter uppdatering.
+    for (;;) {
+      const { data } = await db.from(f.object).select('id, custom').not(`custom->${f.key}`, 'is', null).range(0, 999);
+      if (!data?.length) break;
+      await Promise.all(data.map((r: any) => { const c = { ...r.custom }; delete c[f.key]; return db.from(f.object).update({ custom: c }).eq('id', r.id); }));
+      if (data.length < 1000) break;
+    }
+  }
+  revalidatePath('/', 'layout');
+}
+
 /* ---------------- Import ---------------- */
 // Filen tolkas i webbläsaren och skickas hit i delar (CHUNK rader). Dubbletter kontrolleras mot databasen per del,
 // så det finns ingen gräns för antal rader.
@@ -314,6 +393,16 @@ export async function importChunk(kind: 'companies' | 'contacts', input: unknown
   if (!parsed.success) return { created: 0, skipped: 0, newCompanies: 0, error: 'Invalid data.' };
   const rows = parsed.data;
   const v = (r: Record<string, string | null>, k: string) => clean(r[k]);
+  const fields = (await customFields(kind)).filter((f) => rows.some((r) => `cf_${f.key}` in r));
+  /** Egna attribut ur raden; ogiltiga värden hoppas över (fältet lämnas tomt). */
+  const customOf = (r: Record<string, string | null>) => {
+    const out: Record<string, unknown> = {};
+    for (const f of fields) {
+      const p = parseValue(f.type, r[`cf_${f.key}`], f.options);
+      if (!('error' in p) && p.value !== null) out[f.key] = p.value;
+    }
+    return out;
+  };
 
   if (kind === 'companies') {
     const prepared = rows.map((r) => ({ r, name: v(r, 'name'), domain: normalizeDomain(v(r, 'domain')) }));
@@ -335,7 +424,7 @@ export async function importChunk(kind: 'companies' | 'contacts', input: unknown
         name, domain, org_number: v(r, 'org_number'), industry: v(r, 'industry'),
         employees: emp && /^\d+$/.test(emp) ? Number(emp) : null,
         city: v(r, 'city'), country: v(r, 'country'), phone: v(r, 'phone'),
-        linkedin_url: v(r, 'linkedin_url'), notes: v(r, 'notes'), owner_email: me.email, created_by: me.email,
+        linkedin_url: v(r, 'linkedin_url'), notes: v(r, 'notes'), owner_email: me.email, created_by: me.email, custom: customOf(r),
       });
     }
     const created = await insertRows(db, 'companies', inserts);
@@ -376,6 +465,7 @@ export async function importChunk(kind: 'companies' | 'contacts', input: unknown
       first_name: p.first, last_name: p.last, email: p.email, phone: v(p.r, 'phone'), title: v(p.r, 'title'),
       linkedin_url: v(p.r, 'linkedin_url'), notes: v(p.r, 'notes'),
       company_id: p.company ? companyId.get(p.company.toLowerCase()) ?? null : null, owner_email: me.email, created_by: me.email,
+      custom: customOf(p.r),
     });
   }
   const created = await insertRows(db, 'contacts', inserts);

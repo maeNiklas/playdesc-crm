@@ -104,6 +104,15 @@ button:disabled { opacity: .6; cursor: default; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
 .form label > input, .form label > select, .form label > textarea { color: var(--ink); font-size: 14px; font-weight: 400; padding: 7px 9px; }
+/* Kryssrutor och radioknappar: på samma rad som texten */
+.form label.row { display: flex; align-items: center; gap: 8px; }
+.form label > input[type=checkbox], .form label > input[type=radio] { padding: 0; margin: 0; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+
+/* Flikar */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.tabs a { padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.tabs a:hover { text-decoration: none; color: var(--ink); }
+.tabs a[aria-current="page"] { color: var(--ink); border-color: var(--ink); }
 .form .wide { grid-column: 1 / -1; }
 .notice { padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 .notice.err { background: color-mix(in srgb, var(--hot) 14%, var(--bg)); color: var(--danger); }

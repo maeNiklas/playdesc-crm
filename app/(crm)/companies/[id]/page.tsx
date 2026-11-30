@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listMembers, requireMember } from '@/lib/auth';
 import { i18n } from '@/lib/locale';
-import { contactOptions, stages as loadStages } from '@/lib/queries';
+import { contactOptions, customFields, stages as loadStages } from '@/lib/queries';
+import { CustomProps } from '../../_parts/CustomProps';
 import { personName } from '@/lib/format';
 import { Avatar } from '@/app/components/Avatar';
 import { ConfirmButton } from '@/app/components/ConfirmButton';
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Company({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [{ db, me }, members, { t, f }] = await Promise.all([requireMember(), listMembers(), i18n()]);
+  const [{ db, me }, members, { t, f }, fields] = await Promise.all([requireMember(), listMembers(), i18n(), customFields('companies')]);
   const [{ data: c }, { data: contacts }, { data: deals }, stages, allContacts, { count: linkupOn }] = await Promise.all([
     db.from('companies').select('*').eq('id', id).maybeSingle(),
     db.from('contacts').select('id, first_name, last_name, email, phone, title').eq('company_id', id).order('first_name'),
@@ -52,11 +53,12 @@ export default async function Company({ params }: { params: Promise<{ id: string
             <dt>{t.common.phone}</dt><dd>{c.phone ? <a href={`tel:${c.phone}`}>{c.phone}</a> : '–'}</dd>
             <dt>{t.common.linkedin}</dt><dd>{c.linkedin_url ? <a href={c.linkedin_url} target="_blank" rel="noreferrer">{t.common.open}</a> : '–'}</dd>
             <dt>{t.common.owner}</dt><dd>{c.owner_email ?? '–'}</dd>
+            <CustomProps fields={fields} values={c.custom} />
             {c.notes && <><dt>{t.common.notes}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{c.notes}</dd></>}
           </dl>
           <details className="edit" style={{ marginTop: 14 }}>
             <summary className="btn btn-sm">{t.common.edit}</summary>
-            <CompanyForm c={c} members={members} me={me.email} />
+            <CompanyForm c={c} members={members} me={me.email} fields={fields} />
           </details>
         </section>
         <RelatedActivity refs={{ company_id: c.id }} hide="company" />

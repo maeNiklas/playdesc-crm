@@ -15,7 +15,9 @@ Next.js 15 + Supabase (Postgres + inloggning), byggt för att hostas på Vercel.
 - **Översikt** – pipeline-värde, vunnet denna månad, affärer som stänger inom 30 dagar, mina uppgifter.
 - **Import** – CSV för bolag och kontakter (svenska/engelska rubriker, komma eller semikolon), utan radgräns:
   filen läses i webbläsaren och importeras i omgångar om 500 rader med förlopp.
-- **Settings** (knappen längst ner till vänster) – Account: My mailboxes · Workspace (admin): Users, Pipeline stages ·
+- **Egna attribut** – under Settings → Attributes ser man alla attribut på bolag och kontakter och kan lägga till egna
+  (text, lång text, tal, datum, ja/nej, lista, länk, e-post). De syns i formulär, på posterna och i importen.
+- **Settings** (knappen längst ner till vänster) – Account: My mailboxes, Language · Workspace (admin): Users, Pipeline stages, Attributes ·
   Tools: Import, LinkupAPI.
 - **Språk** – engelska som standard, svenska valbart per användare (längst ner i sidomenyn och på inloggningssidan).
   Texterna finns i `lib/i18n.ts`.

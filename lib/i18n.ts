@@ -14,7 +14,7 @@ const en = {
   appName: 'playdesc CRM',
   langName: 'English',
   common: {
-    save: 'Save', saving: 'Saving…', saved: 'Saved.', delete: 'Delete', edit: 'Edit', none: '– None –',
+    save: 'Save', saving: 'Saving…', cancelEdit: 'Cancel', saved: 'Saved.', delete: 'Delete', edit: 'Edit', none: '– None –',
     filter: 'Filter', search: 'Search…', allOwners: 'All owners', mine: 'Mine', owner: 'Owner',
     previous: 'Previous', next: 'Next', pageOf: (p: number, n: number, total: number) => `Page ${p} of ${n} · ${total} total`,
     updated: 'Updated', notes: 'Notes', phone: 'Phone', email: 'Email', linkedin: 'LinkedIn', open: 'Open',
@@ -186,6 +186,16 @@ const en = {
     synced: (scanned: number, logged: number) => `${scanned} emails checked, ${logged} new logged on contacts.`,
     sent: 'Sent', received: 'Received',
   },
+  fields: {
+    nav: 'Attributes', help: 'The fields companies and contacts have. System attributes are built in; add your own and they appear in forms, on records and in the import.',
+    system: 'System', custom: 'Custom attributes', builtIn: 'Built-in attributes', none: 'No custom attributes yet.',
+    label: 'Name', key: 'Key', type: 'Type', options: 'Options', optionsHelp: 'One per line or comma separated',
+    add: 'Add attribute', newField: 'New attribute', labelMissing: 'Enter a name for the attribute.', optionsMissing: 'A list needs at least one option.',
+    added: (l: string) => `${l} was added.`, invalid: (l: string) => `Invalid value for: ${l}`,
+    confirmDelete: (l: string) => `Delete the attribute ${l}? Its values on all records are deleted too.`,
+    up: 'Move up', down: 'Move down', required: 'required', relation: 'Link', user: 'User', yes: 'Yes', no: 'No',
+    types: { text: 'Text', textarea: 'Long text', number: 'Number', date: 'Date', boolean: 'Yes/No', select: 'List', url: 'Link', email: 'Email' } as Record<string, string>,
+  },
   notFound: { title: 'Not found', text: 'The record doesn’t exist or has been deleted.', back: 'Back to the dashboard' },
 };
 
@@ -195,7 +205,7 @@ const sv: Dict = {
   appName: 'playdesc CRM',
   langName: 'Svenska',
   common: {
-    save: 'Spara', saving: 'Sparar…', saved: 'Sparat.', delete: 'Ta bort', edit: 'Redigera', none: '– Ingen –',
+    save: 'Spara', saving: 'Sparar…', cancelEdit: 'Avbryt', saved: 'Sparat.', delete: 'Ta bort', edit: 'Redigera', none: '– Ingen –',
     filter: 'Filtrera', search: 'Sök…', allOwners: 'Alla ägare', mine: 'Mina', owner: 'Ägare',
     previous: 'Föregående', next: 'Nästa', pageOf: (p, n, total) => `Sida ${p} av ${n} · ${total} st`,
     updated: 'Uppdaterad', notes: 'Anteckningar', phone: 'Telefon', email: 'E-post', linkedin: 'LinkedIn', open: 'Öppna',
@@ -366,6 +376,16 @@ const sv: Dict = {
     confirmDisconnect: (a) => `Koppla från ${a}? Mejl som redan loggats ligger kvar i CRM:et.`,
     synced: (scanned, logged) => `${scanned} mejl kontrollerade, ${logged} nya loggade på kontakter.`,
     sent: 'Skickat', received: 'Mottaget',
+  },
+  fields: {
+    nav: 'Attribut', help: 'Fälten som bolag och kontakter har. Systemattribut är inbyggda; lägg till egna så syns de i formulär, på posterna och i importen.',
+    system: 'System', custom: 'Egna attribut', builtIn: 'Inbyggda attribut', none: 'Inga egna attribut än.',
+    label: 'Namn', key: 'Nyckel', type: 'Typ', options: 'Alternativ', optionsHelp: 'Ett per rad eller kommaseparerade',
+    add: 'Lägg till attribut', newField: 'Nytt attribut', labelMissing: 'Ange ett namn på attributet.', optionsMissing: 'En lista behöver minst ett alternativ.',
+    added: (l) => `${l} har lagts till.`, invalid: (l) => `Ogiltigt värde för: ${l}`,
+    confirmDelete: (l) => `Ta bort attributet ${l}? Värdena på alla poster tas också bort.`,
+    up: 'Flytta upp', down: 'Flytta ner', required: 'obligatoriskt', relation: 'Koppling', user: 'Användare', yes: 'Ja', no: 'Nej',
+    types: { text: 'Text', textarea: 'Lång text', number: 'Tal', date: 'Datum', boolean: 'Ja/Nej', select: 'Lista', url: 'Länk', email: 'E-post' },
   },
   notFound: { title: 'Hittades inte', text: 'Posten finns inte eller har tagits bort.', back: 'Till översikten' },
 };
