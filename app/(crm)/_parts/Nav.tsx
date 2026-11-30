@@ -19,13 +19,6 @@ export const GROUPS: Group[] = [
     { href: '/companies', label: (t) => t.nav.companies, color: '#0f766e', letter: 'B' },
     { href: '/contacts', label: (t) => t.nav.contacts, color: '#0369a1', letter: 'K' },
   ] },
-  { label: (t) => t.nav.groupTools, items: [
-    { href: '/import', label: (t) => t.nav.import, color: '#c2410c', letter: 'I' },
-    { href: '/linkup', label: (t) => t.linkup.nav, color: '#0a66c2', letter: 'in' },
-  ] },
-  { label: (t) => t.nav.groupAdmin, admin: true, items: [
-    { href: '/settings', label: (t) => t.nav.settings, color: '#111827', letter: '⚙' },
-  ] },
 ];
 
 const isActive = (href: string, path: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
@@ -53,7 +46,17 @@ export function Crumb() {
   const { t } = useI18n();
   const item = GROUPS.flatMap((g) => g.items).find((i) => isActive(i.href, path))
     ?? (path.startsWith('/search') ? { color: '#475569', letter: '⌕', label: (d: Dict) => d.search.title }
-      : path.startsWith('/mailboxes') ? { color: '#475569', letter: '@', label: (d: Dict) => d.mail.nav } : null);
+      : path.startsWith('/settings') ? { color: '#6b7280', letter: '⚙', label: (d: Dict) => d.settings.title } : null);
   if (!item) return <span />;
   return <div className="crumb"><span className="ico" style={{ background: item.color }}>{item.letter}</span>{item.label(t)}</div>;
+}
+
+/** Knappen längst ner till vänster i sidomenyn. */
+export function SettingsLink({ label }: { label: string }) {
+  const path = usePathname();
+  return (
+    <Link href="/settings" className="nav" aria-current={path.startsWith('/settings') ? 'page' : undefined} title={label}>
+      <span className="ico" style={{ background: '#6b7280' }}>⚙</span><span className="nav-text">{label}</span>
+    </Link>
+  );
 }

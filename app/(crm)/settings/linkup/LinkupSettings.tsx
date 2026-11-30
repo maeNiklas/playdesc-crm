@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { ActionForm } from '@/app/components/ActionForm';
 import { useI18n } from '@/app/components/I18n';
 import type { LinkupAccount } from '@/lib/linkup/client';
-import { removeLinkup, saveLinkupKey, setLinkupAccount } from '../linkup-actions';
+import { removeLinkup, saveLinkupKey, setLinkupAccount } from '../../linkup-actions';
 
 type Props = {
   connected: { hint: string | null; by: string | null; accountId: string | null; lastError: string | null; credits: number | null; accounts: LinkupAccount[]; error: string | null } | null;

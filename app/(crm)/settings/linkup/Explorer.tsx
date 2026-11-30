@@ -5,7 +5,7 @@ import { useI18n } from '@/app/components/I18n';
 import { AREAS } from '@/lib/linkup/catalog';
 import { rowsOf } from '@/lib/linkup/normalize';
 import type { LinkupAccount } from '@/lib/linkup/client';
-import { importFromLinkup, runLinkup } from '../linkup-actions';
+import { importFromLinkup, runLinkup } from '../../linkup-actions';
 
 const PEOPLE_ACTIONS = new Set(['search_people', 'extract_employees', 'list_connections', 'get_viewers', 'recommendations', 'list_followers', 'list_following', 'get_group_members', 'search_candidates']);
 const COMPANY_ACTIONS = new Set(['search_companies', 'search_companies_nav']);

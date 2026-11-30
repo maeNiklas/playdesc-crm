@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   const { me } = await requireMember();
   const { provider } = await params;
   const url = new URL(request.url);
-  const back = (q: string) => NextResponse.redirect(`${url.origin}/mailboxes?${q}`);
+  const back = (q: string) => NextResponse.redirect(`${url.origin}/settings/mailboxes?${q}`);
   const jar = await cookies();
   const expected = jar.get('mb_state')?.value;
   jar.delete({ name: 'mb_state', path: '/mailboxes' });

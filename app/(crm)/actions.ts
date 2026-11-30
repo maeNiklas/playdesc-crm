@@ -239,7 +239,7 @@ export async function addMember(_: ActionState, f: FormData): Promise<ActionStat
   const role = f.get('role') === 'admin' ? 'admin' : 'user';
   const { error } = await db.from('members').upsert({ email, name: str(f, 'name'), role });
   if (error) return dbError(t, error);
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return { ok: t.ok.memberAdded(email) };
 }
 
@@ -247,14 +247,14 @@ export async function setMemberRole(email: string, role: 'admin' | 'user') {
   const { db, me } = await requireAdmin();
   if (email === me.email) return;
   await db.from('members').update({ role: role === 'admin' ? 'admin' : 'user' }).eq('email', email);
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
 }
 
 export async function removeMember(email: string) {
   const { db, me } = await requireAdmin();
   if (email === me.email) return;
   await db.from('members').delete().eq('email', email);
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
 }
 
 export async function saveStage(_: ActionState, f: FormData): Promise<ActionState> {
@@ -269,7 +269,7 @@ export async function saveStage(_: ActionState, f: FormData): Promise<ActionStat
   const row = { name, probability, kind, position };
   const { error } = id ? await db.from('stages').update(row).eq('id', id) : await db.from('stages').insert(row);
   if (error) return dbError(t, error);
-  revalidatePath('/settings'); revalidatePath('/deals');
+  revalidatePath('/settings', 'layout'); revalidatePath('/deals');
   return { ok: t.ok.stageSaved };
 }
 
@@ -279,7 +279,7 @@ export async function deleteStage(id: string): Promise<ActionState> {
   const { count } = await db.from('deals').select('id', { count: 'exact', head: true }).eq('stage_id', uuid.parse(id));
   if (count) return { error: t.errors.stageHasDeals(count) };
   await db.from('stages').delete().eq('id', id);
-  revalidatePath('/settings'); revalidatePath('/deals');
+  revalidatePath('/settings', 'layout'); revalidatePath('/deals');
   return { ok: t.ok.stageDeleted };
 }
 

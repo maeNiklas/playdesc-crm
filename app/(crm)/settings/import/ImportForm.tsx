@@ -6,7 +6,7 @@ import { isStaleDeployError } from '@/app/components/stale';
 import { mapHeaders, parseCsv } from '@/lib/csv';
 import { IMPORT_CHUNK, IMPORT_FIELDS, rowsToRecords } from '@/lib/import';
 import type { Dict } from '@/lib/i18n';
-import { importChunk, importDone } from '../actions';
+import { importChunk, importDone } from '../../actions';
 
 type Kind = 'companies' | 'contacts';
 type Run = { phase: 'idle' | 'running' | 'done' | 'error'; done: number; total: number; created: number; skipped: number; newCompanies: number; message?: string };

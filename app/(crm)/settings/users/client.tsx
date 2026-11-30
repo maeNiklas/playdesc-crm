@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useI18n } from '@/app/components/I18n';
-import { deleteStage, removeMember, setMemberRole } from '../actions';
+import { deleteStage, removeMember, setMemberRole } from '../../actions';
 
 export function MemberRow({ m, self }: { m: { email: string; name: string | null; role: string }; self: boolean }) {
   const { t } = useI18n();

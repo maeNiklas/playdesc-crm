@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useI18n } from '@/app/components/I18n';
-import { disconnectMailbox, setSyncEnabled, syncNow } from '../mail-actions';
+import { disconnectMailbox, setSyncEnabled, syncNow } from '../../mail-actions';
 
 export function SyncAll() {
   const { t } = useI18n();

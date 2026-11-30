@@ -241,3 +241,15 @@ table.list { width: 100%; border-collapse: separate; border-spacing: 0; }
 /* Förloppsindikator (import) */
 .progress { height: 8px; border-radius: 999px; background: var(--hover); overflow: hidden; }
 .progress span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .2s ease; }
+
+/* Inställningar: undermeny + innehåll */
+.settings { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.settings-nav { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; }
+.settings-body { min-width: 0; }
+.settings-body > .card + .card { margin-top: 16px; }
+@media (max-width: 900px) {
+  .settings { grid-template-columns: 1fr; }
+  .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .settings-nav .navgroup { display: flex; gap: 2px; padding: 0; border: 0; }
+  .settings-nav .navlabel { display: none; }
+}

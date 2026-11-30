@@ -8,7 +8,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   await requireMember();
   const { provider } = await params;
   const origin = new URL(request.url).origin;
-  if (!isMailProvider(provider) || !providerConfigured(provider)) return NextResponse.redirect(`${origin}/mailboxes?error=not_configured`);
+  if (!isMailProvider(provider) || !providerConfigured(provider)) return NextResponse.redirect(`${origin}/settings/mailboxes?error=not_configured`);
   const state = randomBytes(16).toString('hex');
   const res = NextResponse.redirect(authorizeUrl(provider, `${origin}/mailboxes/callback/${provider}`, state));
   res.cookies.set('mb_state', state, { httpOnly: true, secure: true, sameSite: 'lax', path: '/mailboxes', maxAge: 600 });

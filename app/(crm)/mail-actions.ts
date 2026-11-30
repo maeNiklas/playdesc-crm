@@ -21,7 +21,7 @@ export async function syncNow(id?: string): Promise<{ ok?: string; error?: strin
   const { t } = await i18n();
   if (id) await ownBox(id);
   const results = await syncMailboxes(id ? { mailboxId: id } : { userEmail: me.email });
-  revalidatePath('/mailboxes'); revalidatePath('/');
+  revalidatePath('/settings/mailboxes'); revalidatePath('/');
   const failed = results.filter((r) => r.error);
   if (failed.length) return { error: failed.map((r) => `${r.address}: ${r.error}`).join(' · ') };
   return { ok: t.mail.synced(results.reduce((a, r) => a + r.scanned, 0), results.reduce((a, r) => a + r.logged, 0)) };
@@ -30,11 +30,11 @@ export async function syncNow(id?: string): Promise<{ ok?: string; error?: strin
 export async function setSyncEnabled(id: string, enabled: boolean) {
   const { db, box } = await ownBox(id);
   await db.from('mailboxes').update({ sync_enabled: enabled }).eq('id', box.id);
-  revalidatePath('/mailboxes');
+  revalidatePath('/settings/mailboxes');
 }
 
 export async function disconnectMailbox(id: string) {
   const { db, box } = await ownBox(id);
   await db.from('mailboxes').delete().eq('id', box.id);
-  revalidatePath('/mailboxes');
+  revalidatePath('/settings/mailboxes');
 }

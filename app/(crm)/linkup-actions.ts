@@ -41,14 +41,14 @@ export async function saveLinkupKey(_: unknown, f: FormData): Promise<LinkupResu
     last_error: null, connected_by: me.email, updated_at: new Date().toISOString(),
   });
   if (error) return { error: error.message };
-  revalidatePath('/settings'); revalidatePath('/linkup');
+  revalidatePath('/settings/linkup');
   return { ok: t.linkup.connected(accounts.length) };
 }
 
 export async function removeLinkup() {
   const { db } = await requireAdmin();
   await db.from('integrations').delete().eq('provider', 'linkupapi');
-  revalidatePath('/settings'); revalidatePath('/linkup');
+  revalidatePath('/settings/linkup');
 }
 
 export async function setLinkupAccount(accountId: string) {
@@ -56,7 +56,7 @@ export async function setLinkupAccount(accountId: string) {
   const { data } = await db.from('integrations').select('config').eq('provider', 'linkupapi').maybeSingle();
   if (!data) return;
   await db.from('integrations').update({ config: { ...(data.config as object), accountId: accountId || null } }).eq('provider', 'linkupapi');
-  revalidatePath('/settings'); revalidatePath('/linkup');
+  revalidatePath('/settings/linkup');
 }
 
 /* ---------------- Utforskaren: alla funktioner ---------------- */

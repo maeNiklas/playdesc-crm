@@ -15,7 +15,8 @@ Next.js 15 + Supabase (Postgres + inloggning), byggt för att hostas på Vercel.
 - **Översikt** – pipeline-värde, vunnet denna månad, affärer som stänger inom 30 dagar, mina uppgifter.
 - **Import** – CSV för bolag och kontakter (svenska/engelska rubriker, komma eller semikolon), utan radgräns:
   filen läses i webbläsaren och importeras i omgångar om 500 rader med förlopp.
-- **Inställningar** (admin) – användare och pipeline-steg.
+- **Settings** (knappen längst ner till vänster) – Account: My mailboxes · Workspace (admin): Users, Pipeline stages ·
+  Tools: Import, LinkupAPI.
 - **Språk** – engelska som standard, svenska valbart per användare (längst ner i sidomenyn och på inloggningssidan).
   Texterna finns i `lib/i18n.ts`.
 
@@ -51,11 +52,11 @@ aktiviteter med en `pdk_`-nyckel.
 
 ## LinkupAPI (LinkedIn, WhatsApp, mejl, berikning)
 
-En administratör lägger in LinkupAPI-nyckeln under **Settings → LinkupAPI**. Nyckeln sparas krypterad
+En administratör lägger in LinkupAPI-nyckeln under **Settings → Tools → LinkupAPI**. Nyckeln sparas krypterad
 (AES-256-GCM, nyckel från `ENCRYPTION_KEY` eller service role-nyckeln). LinkedIn-, WhatsApp- och mejlkonton
 kopplas hos LinkupAPI och väljs som standardkonto i inställningarna.
 
-- **LinkupAPI-sidan** (`/linkup`) kör alla funktioner: profiler och bolag, Sales Navigator, nätverk, meddelanden
+- **LinkupAPI-sidan** (`/settings/linkup`) kör alla funktioner: profiler och bolag, Sales Navigator, nätverk, meddelanden
   (LinkedIn, WhatsApp, mejl), inlägg, jobb, Recruiter-licens och berikning. Funktioner som skickar eller ändrar
   något markeras med ✎ och kräver bekräftelse. Sökresultat med personer eller bolag kan läggas in i CRM:et.
 - **Bolag:** Berika (fyller tomma fält från domän/LinkedIn) och Hitta personer (lägg till som kontakter).
@@ -67,7 +68,7 @@ skriva över utan kodändring med miljövariabeln `LINKUPAPI_PATHS`, t.ex. `{"co
 
 ## Mejlkorgar (Gmail / Microsoft 365)
 
-Varje användare kopplar valfritt antal mejlkorgar under **My mailboxes** (längst ner i sidomenyn). Mejl till eller
+Varje användare kopplar valfritt antal mejlkorgar under **Settings → My mailboxes**. Mejl till eller
 från befintliga kontakter loggas som mejlaktiviteter på kontakten och bolaget. Varje mejl loggas en gång
 (Message-ID), även om det finns i flera korgar. Mejl mellan kollegor och mejl utan kontakt ignoreras.
 
