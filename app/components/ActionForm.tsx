@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from 'react';
 import type { ActionState } from '@/app/(crm)/actions';
 import { useI18n } from './I18n';
+import { isStaleDeployError } from './stale';
 
 type Props = {
   action: (s: ActionState, f: FormData) => Promise<ActionState>;
@@ -18,7 +19,11 @@ type Props = {
 /** Formulär som visar fel/klar-meddelande från en serveråtgärd. */
 export function ActionForm({ action, children, className = 'form', resetOnOk, submit, pendingLabel, extra }: Props) {
   const { t } = useI18n();
-  const [state, run, pending] = useActionState(action, null);
+  // Om sidan är från en äldre version (ny deploy sedan sidan öppnades) visas ett meddelande i stället för en krasch.
+  const [state, run, pending] = useActionState(async (s: ActionState, f: FormData): Promise<ActionState> => {
+    try { return await action(s, f); }
+    catch (e) { if (isStaleDeployError(e)) return { error: t.common.appUpdated }; throw e; }
+  }, null);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state?.ok && resetOnOk) ref.current?.reset(); }, [state, resetOnOk]);
   return (

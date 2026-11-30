@@ -5,6 +5,7 @@ import { useI18n } from '@/app/components/I18n';
 import { mapHeaders, parseCsv } from '@/lib/csv';
 import { IMPORT_CHUNK, IMPORT_FIELDS, rowsToRecords } from '@/lib/import';
 import { importChunk, importDone } from '../actions';
+import { isStaleDeployError } from '@/app/components/stale';
 
 type State = { phase: 'idle' | 'running' | 'done' | 'error'; done: number; total: number; created: number; skipped: number; newCompanies: number; message?: string };
 const IDLE: State = { phase: 'idle', done: 0, total: 0, created: 0, skipped: 0, newCompanies: 0 };
@@ -35,14 +36,14 @@ export function ImportForm() {
       if (cancel.current) { st = { ...st, phase: 'done', message: t.import.cancelled }; break; }
       let r;
       try { r = await importChunk(kind, records.slice(i, i + IMPORT_CHUNK)); }
-      catch (e) { r = { created: 0, skipped: 0, newCompanies: 0, error: String((e as Error).message) }; }
+      catch (e) { r = { created: 0, skipped: 0, newCompanies: 0, error: isStaleDeployError(e) ? t.common.appUpdated : String((e as Error).message) }; }
+      if (r.error) { st = { ...st, phase: 'error', message: t.import.stopped(i, r.error) }; setS(st); break; }
       st = { ...st, done: Math.min(i + IMPORT_CHUNK, records.length), created: st.created + r.created, skipped: st.skipped + r.skipped, newCompanies: st.newCompanies + r.newCompanies };
-      if (r.error) { st = { ...st, phase: 'error', message: t.import.stopped(st.done, r.error) }; setS(st); break; }
       setS(st);
     }
     if (st.phase === 'running') st = { ...st, phase: 'done' };
     setS(st);
-    await importDone();
+    await importDone().catch(() => undefined);
   }
 
   const running = s.phase === 'running';

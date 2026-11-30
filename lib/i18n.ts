@@ -19,6 +19,8 @@ const en = {
     previous: 'Previous', next: 'Next', pageOf: (p: number, n: number, total: number) => `Page ${p} of ${n} · ${total} total`,
     updated: 'Updated', notes: 'Notes', phone: 'Phone', email: 'Email', linkedin: 'LinkedIn', open: 'Open',
     name: 'Name', company: 'Company', today: 'Today', language: 'Language', you: 'You',
+    appUpdated: 'A new version of the CRM has been published. Reload the page (F5) and try again.',
+    errorTitle: 'Something went wrong', errorText: 'The page couldn’t be shown. Try reloading it.', reload: 'Reload',
     view: 'Show',
   },
   nav: {
@@ -194,6 +196,8 @@ const sv: Dict = {
     previous: 'Föregående', next: 'Nästa', pageOf: (p, n, total) => `Sida ${p} av ${n} · ${total} st`,
     updated: 'Uppdaterad', notes: 'Anteckningar', phone: 'Telefon', email: 'E-post', linkedin: 'LinkedIn', open: 'Öppna',
     name: 'Namn', company: 'Bolag', today: 'Idag', language: 'Språk', you: 'Du',
+    appUpdated: 'En ny version av CRM:et har publicerats. Ladda om sidan (F5) och försök igen.',
+    errorTitle: 'Något gick fel', errorText: 'Sidan kunde inte visas. Försök ladda om den.', reload: 'Ladda om',
     view: 'Visa',
   },
   nav: {
