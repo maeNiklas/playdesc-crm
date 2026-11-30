@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin, requireMember } from '@/lib/auth';
-import { mapHeaders, parseCsv } from '@/lib/csv';
 import type { Dict } from '@/lib/i18n';
 import { i18n } from '@/lib/locale';
 import { clean, normalizeDomain, parseAmount } from '@/lib/normalize';
@@ -285,93 +284,105 @@ export async function deleteStage(id: string): Promise<ActionState> {
 }
 
 /* ---------------- Import ---------------- */
+// Filen tolkas i webbläsaren och skickas hit i delar (CHUNK rader). Dubbletter kontrolleras mot databasen per del,
+// så det finns ingen gräns för antal rader.
 
-const MAX_ROWS = 5000;
+export type ImportChunkResult = { created: number; skipped: number; newCompanies: number; error?: string };
 
-export async function importCsv(_: ActionState, f: FormData): Promise<ActionState> {
+const chunkSchema = z.array(z.record(z.string(), z.string().nullable())).max(1000);
+
+/** Kör `fn` på värdena i omgångar om 100 (för `in`-filter) och samlar resultaten. */
+async function inBatches<T>(values: string[], fn: (part: string[]) => PromiseLike<{ data: T[] | null }>) {
+  const out: T[] = [];
+  for (let i = 0; i < values.length; i += 100) out.push(...((await fn(values.slice(i, i + 100))).data ?? []));
+  return out;
+}
+
+/** Infogar rader; om hela omgången stoppas (t.ex. dubblett) prövas raderna en och en. Returnerar antal infogade. */
+async function insertRows(db: any, table: string, rows: Record<string, unknown>[]) {
+  if (!rows.length) return 0;
+  const { error } = await db.from(table).insert(rows);
+  if (!error) return rows.length;
+  let n = 0;
+  for (const r of rows) if (!(await db.from(table).insert(r)).error) n++;
+  return n;
+}
+
+export async function importChunk(kind: 'companies' | 'contacts', input: unknown): Promise<ImportChunkResult> {
   const { db, me } = await requireMember();
-  const { t } = await i18n();
-  const kind = f.get('kind') === 'contacts' ? 'contacts' : 'companies';
-  const file = f.get('file');
-  if (!(file instanceof File) || file.size === 0) return { error: t.import.chooseFile };
-  if (file.size > 3_500_000) return { error: t.import.tooLarge };
-  const rows = parseCsv(await file.text());
-  if (rows.length < 2) return { error: t.import.noRows };
-  if (rows.length - 1 > MAX_ROWS) return { error: t.import.tooManyRows(MAX_ROWS) };
-  const [header, ...data] = rows;
-  const cell = (r: string[], i: number | undefined) => (i === undefined ? null : clean(r[i]));
+  const parsed = chunkSchema.safeParse(input);
+  if (!parsed.success) return { created: 0, skipped: 0, newCompanies: 0, error: 'Invalid data.' };
+  const rows = parsed.data;
+  const v = (r: Record<string, string | null>, k: string) => clean(r[k]);
 
   if (kind === 'companies') {
-    const m = mapHeaders(header!, ['name', 'domain', 'org_number', 'industry', 'employees', 'city', 'country', 'phone', 'linkedin_url', 'notes']);
-    if (m.name === undefined) return { error: t.import.noNameColumn };
-    const { data: existing } = await db.from('companies').select('id, domain, name');
-    const byDomain = new Map((existing ?? []).filter((c) => c.domain).map((c) => [c.domain!.toLowerCase(), c.id]));
-    const byName = new Map((existing ?? []).map((c) => [c.name.toLowerCase(), c.id]));
-    let created = 0, skipped = 0;
+    const prepared = rows.map((r) => ({ r, name: v(r, 'name'), domain: normalizeDomain(v(r, 'domain')) }));
+    const names = [...new Set(prepared.map((p) => p.name?.toLowerCase()).filter(Boolean) as string[])];
+    const domains = [...new Set(prepared.map((p) => p.domain).filter(Boolean) as string[])];
+    const [byName, byDomain] = await Promise.all([
+      inBatches<{ name_key: string }>(names, (part) => db.from('companies').select('name_key').in('name_key', part)),
+      inBatches<{ domain: string }>(domains, (part) => db.from('companies').select('domain').in('domain', part)),
+    ]);
+    const seenName = new Set(byName.map((c) => c.name_key));
+    const seenDomain = new Set(byDomain.map((c) => c.domain.toLowerCase()));
     const inserts: Record<string, unknown>[] = [];
-    for (const r of data) {
-      const name = cell(r, m.name);
-      if (!name) { skipped++; continue; }
-      const domain = normalizeDomain(cell(r, m.domain));
-      if ((domain && byDomain.has(domain)) || byName.has(name.toLowerCase())) { skipped++; continue; }
-      const emp = cell(r, m.employees);
+    let skipped = 0;
+    for (const { r, name, domain } of prepared) {
+      if (!name || seenName.has(name.toLowerCase()) || (domain && seenDomain.has(domain))) { skipped++; continue; }
+      seenName.add(name.toLowerCase()); if (domain) seenDomain.add(domain);
+      const emp = v(r, 'employees')?.replace(/\s/g, '');
       inserts.push({
-        name, domain, org_number: cell(r, m.org_number), industry: cell(r, m.industry),
-        employees: emp && /^\d+$/.test(emp.replace(/\s/g, '')) ? Number(emp.replace(/\s/g, '')) : null,
-        city: cell(r, m.city), country: cell(r, m.country), phone: cell(r, m.phone),
-        linkedin_url: cell(r, m.linkedin_url), notes: cell(r, m.notes), owner_email: me.email, created_by: me.email,
+        name, domain, org_number: v(r, 'org_number'), industry: v(r, 'industry'),
+        employees: emp && /^\d+$/.test(emp) ? Number(emp) : null,
+        city: v(r, 'city'), country: v(r, 'country'), phone: v(r, 'phone'),
+        linkedin_url: v(r, 'linkedin_url'), notes: v(r, 'notes'), owner_email: me.email, created_by: me.email,
       });
-      if (domain) byDomain.set(domain, 'new');
-      byName.set(name.toLowerCase(), 'new');
     }
-    for (let i = 0; i < inserts.length; i += 500) {
-      const { error } = await db.from('companies').insert(inserts.slice(i, i + 500));
-      if (error) return { error: t.import.abortedCompanies(created, error.message) };
-      created += Math.min(500, inserts.length - i);
-    }
-    revalidatePath('/companies');
-    return { ok: t.import.doneCompanies(created, skipped) };
+    const created = await insertRows(db, 'companies', inserts);
+    return { created, skipped: skipped + inserts.length - created, newCompanies: 0 };
   }
 
-  const m = mapHeaders(header!, ['company', 'first_name', 'last_name', 'email', 'phone', 'title', 'linkedin_url', 'notes', 'name']);
-  if (m.email === undefined && m.first_name === undefined && m.name === undefined)
-    return { error: t.import.noContactColumn };
-  const [{ data: existing }, { data: companies }] = await Promise.all([
-    db.from('contacts').select('email').not('email', 'is', null),
-    db.from('companies').select('id, name'),
+  const prepared = rows.map((r) => {
+    let first = v(r, 'first_name'), last = v(r, 'last_name');
+    if (!first && !last) { const full = v(r, 'name')?.split(/\s+/) ?? []; first = full.shift() ?? null; last = full.join(' ') || null; }
+    return { r, first, last, email: v(r, 'email')?.toLowerCase() ?? null, company: v(r, 'company') };
+  });
+  const emails = [...new Set(prepared.map((p) => p.email).filter(Boolean) as string[])];
+  const companyKeys = [...new Set(prepared.map((p) => p.company?.toLowerCase()).filter(Boolean) as string[])];
+  const [existingEmails, existingCompanies] = await Promise.all([
+    inBatches<{ email: string }>(emails, (part) => db.from('contacts').select('email').in('email', part)),
+    inBatches<{ id: string; name_key: string }>(companyKeys, (part) => db.from('companies').select('id, name_key').in('name_key', part)),
   ]);
-  const seen = new Set((existing ?? []).map((c) => c.email!.toLowerCase()));
-  const companyByName = new Map((companies ?? []).map((c) => [c.name.toLowerCase(), c.id as string]));
-  let created = 0, skipped = 0, newCompanies = 0;
+  const seen = new Set(existingEmails.map((c) => c.email.toLowerCase()));
+  const companyId = new Map(existingCompanies.map((c) => [c.name_key, c.id]));
+  // Bolag som saknas skapas i en omgång
+  const missing = new Map<string, string>();
+  for (const p of prepared) if (p.company && !companyId.has(p.company.toLowerCase())) missing.set(p.company.toLowerCase(), p.company);
+  let newCompanies = 0;
+  if (missing.size) {
+    const { data } = await db.from('companies').insert([...missing.values()].map((name) => ({ name, owner_email: me.email, created_by: me.email }))).select('id, name_key');
+    for (const c of data ?? []) { companyId.set(c.name_key, c.id); newCompanies++; }
+    if (!data) for (const name of missing.values()) {
+      const { data: c } = await db.from('companies').insert({ name, owner_email: me.email, created_by: me.email }).select('id, name_key').maybeSingle();
+      if (c) { companyId.set(c.name_key, c.id); newCompanies++; }
+    }
+  }
   const inserts: Record<string, unknown>[] = [];
-  for (const r of data) {
-    let first = cell(r, m.first_name), last = cell(r, m.last_name);
-    if (!first && !last && m.name !== undefined) {
-      const full = cell(r, m.name)?.split(/\s+/) ?? [];
-      first = full.shift() ?? null; last = full.join(' ') || null;
-    }
-    const email = cell(r, m.email)?.toLowerCase() ?? null;
-    if ((!first && !last && !email) || (email && seen.has(email))) { skipped++; continue; }
-    let company_id: string | null = null;
-    const companyName = cell(r, m.company);
-    if (companyName) {
-      company_id = companyByName.get(companyName.toLowerCase()) ?? null;
-      if (!company_id) {
-        const { data: c } = await db.from('companies').insert({ name: companyName, owner_email: me.email, created_by: me.email }).select('id').single();
-        if (c) { company_id = c.id; companyByName.set(companyName.toLowerCase(), c.id); newCompanies++; }
-      }
-    }
-    if (email) seen.add(email);
+  let skipped = 0;
+  for (const p of prepared) {
+    if ((!p.first && !p.last && !p.email) || (p.email && seen.has(p.email))) { skipped++; continue; }
+    if (p.email) seen.add(p.email);
     inserts.push({
-      first_name: first, last_name: last, email, phone: cell(r, m.phone), title: cell(r, m.title),
-      linkedin_url: cell(r, m.linkedin_url), notes: cell(r, m.notes), company_id, owner_email: me.email, created_by: me.email,
+      first_name: p.first, last_name: p.last, email: p.email, phone: v(p.r, 'phone'), title: v(p.r, 'title'),
+      linkedin_url: v(p.r, 'linkedin_url'), notes: v(p.r, 'notes'),
+      company_id: p.company ? companyId.get(p.company.toLowerCase()) ?? null : null, owner_email: me.email, created_by: me.email,
     });
   }
-  for (let i = 0; i < inserts.length; i += 500) {
-    const { error } = await db.from('contacts').insert(inserts.slice(i, i + 500));
-    if (error) return { error: t.import.abortedContacts(created, error.message) };
-    created += Math.min(500, inserts.length - i);
-  }
-  revalidatePath('/contacts'); revalidatePath('/companies');
-  return { ok: t.import.doneContacts(created, newCompanies, skipped) };
+  const created = await insertRows(db, 'contacts', inserts);
+  return { created, skipped: skipped + inserts.length - created, newCompanies };
+}
+
+export async function importDone() {
+  await requireMember();
+  revalidatePath('/companies'); revalidatePath('/contacts'); revalidatePath('/');
 }

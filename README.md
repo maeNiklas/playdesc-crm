@@ -13,7 +13,8 @@ Next.js 15 + Supabase (Postgres + inloggning), byggt för att hostas på Vercel.
   kontakt eller affär syns även i bolagets historik.
 - **Uppgifter** – att-göra med förfallodatum och ansvarig, på en post eller fristående.
 - **Översikt** – pipeline-värde, vunnet denna månad, affärer som stänger inom 30 dagar, mina uppgifter.
-- **Import** – CSV för bolag och kontakter (svenska/engelska rubriker, komma eller semikolon).
+- **Import** – CSV för bolag och kontakter (svenska/engelska rubriker, komma eller semikolon), utan radgräns:
+  filen läses i webbläsaren och importeras i omgångar om 500 rader med förlopp.
 - **Inställningar** (admin) – användare och pipeline-steg.
 - **Språk** – engelska som standard, svenska valbart per användare (längst ner i sidomenyn och på inloggningssidan).
   Texterna finns i `lib/i18n.ts`.

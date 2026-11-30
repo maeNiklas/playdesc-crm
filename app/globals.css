@@ -237,3 +237,7 @@ table.list { width: 100%; border-collapse: separate; border-spacing: 0; }
   .cols { grid-template-columns: 1fr; }
   dl.props { grid-template-columns: 100px 1fr; }
 }
+
+/* Förloppsindikator (import) */
+.progress { height: 8px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .2s ease; }
