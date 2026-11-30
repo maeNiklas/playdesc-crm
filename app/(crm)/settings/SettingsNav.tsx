@@ -11,6 +11,7 @@ type Group = { label: (t: Dict) => string; admin?: boolean; items: Item[] };
 export const SETTINGS: Group[] = [
   { label: (t) => t.settings.groupAccount, items: [
     { href: '/settings/mailboxes', label: (t) => t.mail.nav, color: '#475569', letter: '@' },
+    { href: '/settings/language', label: (t) => t.common.language, color: '#0891b2', letter: 'A' },
   ] },
   { label: (t) => t.settings.groupWorkspace, admin: true, items: [
     { href: '/settings/users', label: (t) => t.settings.users, color: '#111827', letter: 'U' },
