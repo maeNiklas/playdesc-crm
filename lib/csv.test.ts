@@ -13,7 +13,7 @@ test('parseCsv: semikolon (svensk Excel) och CRLF', () => {
 });
 
 test('mapHeaders: svenska och engelska rubriker, ingen kolumn används två gånger', () => {
-  const m = mapHeaders(['Företag', 'Förnamn', 'Efternamn', 'E-post', 'Okänd'], ['company', 'name', 'first_name', 'last_name', 'email']);
+  const m = mapHeaders(['Företag', 'Förnamn', 'Efternamn', 'E-post', 'Okänd'], ['company', 'name', 'first_name', 'last_name', 'email'], 'contacts');
   assert.deepEqual(m, { company: 0, first_name: 1, last_name: 2, email: 3 });
 });
 
@@ -31,4 +31,21 @@ test('parseAmount', () => {
   assert.equal(parseAmount(''), null);
   assert.equal(parseAmount('-5'), null);
   assert.equal(parseAmount('abc'), null);
+});
+
+test('parseCsv: tab-separated (Excel "Unicode text")', () => {
+  assert.deepEqual(parseCsv('Company Name\tWebsite\nAcme AB\tacme.se\n'), [['Company Name', 'Website'], ['Acme AB', 'acme.se']]);
+});
+
+test('mapHeaders: export headers from HubSpot/Attio/Excel', () => {
+  const fields = ['name', 'domain', 'org_number', 'industry', 'employees', 'city', 'country', 'phone', 'linkedin_url', 'notes'];
+  assert.deepEqual(mapHeaders(['Record ID', 'Company name', 'Company Domain Name', 'Number of Employees', 'City'], fields), { name: 1, domain: 2, employees: 3, city: 4 });
+  assert.deepEqual(mapHeaders(['"Organisation"', 'Webbadress', 'Org.nr'], fields), { name: 0, domain: 1, org_number: 2 });
+  assert.deepEqual(mapHeaders(['\uFEFFKundnamn *', 'Ort'], fields), { name: 0, city: 1 });
+  assert.deepEqual(mapHeaders(['Företagsnamn (juridiskt)', 'Hemsida'], fields), { name: 0, domain: 1 });
+});
+
+test('mapHeaders: contacts with full name and email address', () => {
+  const fields = ['company', 'first_name', 'last_name', 'email', 'phone', 'title', 'linkedin_url', 'notes', 'name'];
+  assert.deepEqual(mapHeaders(['Full Name', 'Email Address', 'Company', 'Job Title'], fields, 'contacts'), { company: 2, email: 1, title: 3, name: 0 });
 });
