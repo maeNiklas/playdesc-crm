@@ -3,7 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 
-const raw = process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_URL;
+const raw =
+  process.env.POSTGRES_URL_NON_POOLING ?? process.env.PLAYDESCCRM_POSTGRES_URL_NON_POOLING ??
+  process.env.POSTGRES_URL ?? process.env.PLAYDESCCRM_POSTGRES_URL;
 if (!raw) {
   console.log('[migrate] Ingen databas-URL – hoppar över migreringar.');
   process.exit(0);

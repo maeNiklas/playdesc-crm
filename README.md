@@ -20,7 +20,7 @@ Next.js 15 + Supabase (Postgres + inloggning), byggt för att hostas på Vercel.
 
 1. **Supabase** – skapa ett projekt på supabase.com. Aktivera gärna Google och/eller Microsoft (Azure) under
    Authentication → Providers, och lägg till `https://<din-domän>/auth/callback` som redirect URL.
-2. **Vercel** – importera repot. Koppla Supabase via Vercels integration (sätter nycklarna) eller sätt dem själv,
+2. **Vercel** – importera repot. Koppla Supabase via Vercels integration (sätter nycklarna, med eller utan prefixet `PLAYDESCCRM_`) eller sätt dem själv,
    se `.env.example`:
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
    - `POSTGRES_URL_NON_POOLING` – tabellerna skapas av `scripts/migrate.mjs` vid varje build
